@@ -8,23 +8,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:quizzapp/main.dart';
+import 'package:simple_quiz_app/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
+  testWidgets('Simple Quiz App smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const SimpleQuizApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // Verify that our app shows the welcome message.
+    expect(find.text('Welcome to Simple Quiz App!'), findsOneWidget);
+    expect(find.text('Import Excel files to create quizzes\nand test your knowledge offline.'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
+    // Tap the FAB and trigger a frame.
     await tester.tap(find.byIcon(Icons.add));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Verify that snackbar appears.
+    expect(find.text('Import feature coming soon!'), findsOneWidget);
   });
 }
