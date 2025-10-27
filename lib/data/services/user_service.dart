@@ -73,6 +73,7 @@ class UserService {
   Future<bool> updateUserProfile({
     String? displayName,
     String? avatarUrl,
+    String? bio,
   }) async {
     try {
       final supabaseUser = _supabaseService.currentUser;
@@ -87,6 +88,9 @@ class UserService {
       }
       if (avatarUrl != null) {
         metadata['avatar_url'] = avatarUrl;
+      }
+      if (bio != null) {
+        metadata['bio'] = bio;
       }
       
       if (metadata.isNotEmpty) {

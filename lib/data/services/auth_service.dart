@@ -259,6 +259,71 @@ class AuthService extends ChangeNotifier {
     }
   }
   
+  /// Change user password (requires current password for security)
+  Future<AuthResult> changePassword({
+    required String newPassword,
+  }) async {
+    try {
+      // Check if Supabase is initialized
+      if (!_supabaseService.isInitialized) {
+        return const AuthResult(
+          success: false,
+          errorMessage: 'Authentication service is not available. Please check your configuration.',
+        );
+      }
+      
+      // Check if user is authenticated
+      if (!isAuthenticated) {
+        return const AuthResult(
+          success: false,
+          errorMessage: 'You must be logged in to change your password.',
+        );
+      }
+      
+      // Validate new password
+      if (newPassword.isEmpty) {
+        return const AuthResult(
+          success: false,
+          errorMessage: 'New password is required',
+        );
+      }
+      
+      // Validate password strength
+      if (newPassword.length < 6) {
+        return const AuthResult(
+          success: false,
+          errorMessage: 'Password must be at least 6 characters long',
+        );
+      }
+      
+      // Update password with Supabase
+      await _supabaseService.updatePassword(newPassword);
+      
+      if (kDebugMode) {
+        print('Password changed successfully');
+      }
+      
+      return const AuthResult(
+        success: true,
+      );
+    } on AuthException catch (e) {
+      // Handle Supabase auth exceptions
+      return AuthResult(
+        success: false,
+        errorMessage: _handleAuthException(e),
+      );
+    } catch (e) {
+      // Handle network and other exceptions
+      if (kDebugMode) {
+        print('Change password error: $e');
+      }
+      return const AuthResult(
+        success: false,
+        errorMessage: 'Failed to change password. Please try again.',
+      );
+    }
+  }
+  
   /// Sign out current user and clear all session data
   Future<AuthResult> signOut() async {
     try {

@@ -92,4 +92,11 @@ class SupabaseService {
       UserAttributes(data: metadata),
     );
   }
+  
+  /// Update user password
+  Future<void> updatePassword(String newPassword) async {
+    await client.auth.updateUser(
+      UserAttributes(password: newPassword),
+    );
+  }
 }

@@ -5,6 +5,7 @@ class User {
   final String? displayName;
   final String? phoneNumber;
   final String? avatarUrl;
+  final String? bio;
   final DateTime createdAt;
   final DateTime? lastSignInAt;
   final Map<String, dynamic>? metadata;
@@ -15,6 +16,7 @@ class User {
     this.displayName,
     this.phoneNumber,
     this.avatarUrl,
+    this.bio,
     required this.createdAt,
     this.lastSignInAt,
     this.metadata,
@@ -28,6 +30,7 @@ class User {
       displayName: supabaseUser.userMetadata?['display_name'] as String?,
       phoneNumber: supabaseUser.userMetadata?['phone_number'] as String?,
       avatarUrl: supabaseUser.userMetadata?['avatar_url'] as String?,
+      bio: supabaseUser.userMetadata?['bio'] as String?,
       createdAt: DateTime.parse(supabaseUser.createdAt as String),
       lastSignInAt: supabaseUser.lastSignInAt != null 
           ? DateTime.parse(supabaseUser.lastSignInAt as String)
@@ -44,6 +47,7 @@ class User {
       displayName: map['displayName'] as String?,
       phoneNumber: map['phoneNumber'] as String?,
       avatarUrl: map['avatarUrl'] as String?,
+      bio: map['bio'] as String?,
       createdAt: DateTime.parse(map['createdAt'] as String),
       lastSignInAt: map['lastSignInAt'] != null 
           ? DateTime.parse(map['lastSignInAt'] as String)
@@ -60,6 +64,7 @@ class User {
       'displayName': displayName,
       'phoneNumber': phoneNumber,
       'avatarUrl': avatarUrl,
+      'bio': bio,
       'createdAt': createdAt.toIso8601String(),
       'lastSignInAt': lastSignInAt?.toIso8601String(),
       'metadata': metadata,
@@ -74,6 +79,7 @@ class User {
       displayName: json['displayName'] as String?,
       phoneNumber: json['phoneNumber'] as String?,
       avatarUrl: json['avatarUrl'] as String?,
+      bio: json['bio'] as String?,
       createdAt: DateTime.parse(json['createdAt'] as String),
       lastSignInAt: json['lastSignInAt'] != null 
           ? DateTime.parse(json['lastSignInAt'] as String)
@@ -90,6 +96,7 @@ class User {
       'displayName': displayName,
       'phoneNumber': phoneNumber,
       'avatarUrl': avatarUrl,
+      'bio': bio,
       'createdAt': createdAt.toIso8601String(),
       'lastSignInAt': lastSignInAt?.toIso8601String(),
       'metadata': metadata,
@@ -103,6 +110,7 @@ class User {
     String? displayName,
     String? phoneNumber,
     String? avatarUrl,
+    String? bio,
     DateTime? createdAt,
     DateTime? lastSignInAt,
     Map<String, dynamic>? metadata,
@@ -113,6 +121,7 @@ class User {
       displayName: displayName ?? this.displayName,
       phoneNumber: phoneNumber ?? this.phoneNumber,
       avatarUrl: avatarUrl ?? this.avatarUrl,
+      bio: bio ?? this.bio,
       createdAt: createdAt ?? this.createdAt,
       lastSignInAt: lastSignInAt ?? this.lastSignInAt,
       metadata: metadata ?? this.metadata,
@@ -166,7 +175,7 @@ class User {
 
   @override
   String toString() {
-    return 'User(id: $id, email: $email, displayName: $displayName, createdAt: $createdAt)';
+    return 'User(id: $id, email: $email, displayName: $displayName, bio: $bio, createdAt: $createdAt)';
   }
 
   @override
@@ -178,6 +187,7 @@ class User {
         other.displayName == displayName &&
         other.phoneNumber == phoneNumber &&
         other.avatarUrl == avatarUrl &&
+        other.bio == bio &&
         other.createdAt == createdAt &&
         other.lastSignInAt == lastSignInAt;
   }
@@ -189,6 +199,7 @@ class User {
         displayName.hashCode ^
         phoneNumber.hashCode ^
         avatarUrl.hashCode ^
+        bio.hashCode ^
         createdAt.hashCode ^
         lastSignInAt.hashCode;
   }
