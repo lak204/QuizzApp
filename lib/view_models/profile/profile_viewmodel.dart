@@ -74,6 +74,7 @@ class ProfileViewModel extends ChangeNotifier {
   Future<bool> updateProfile({
     String? displayName,
     String? avatarUrl,
+    String? bio,
   }) async {
     _setLoading(true);
     _clearError();
@@ -82,6 +83,7 @@ class ProfileViewModel extends ChangeNotifier {
       final success = await _userService.updateUserProfile(
         displayName: displayName,
         avatarUrl: avatarUrl,
+        bio: bio,
       );
       
       if (success) {

@@ -13,6 +13,8 @@ import 'package:simple_quiz_app/views/screens/auth/login_screen.dart';
 import 'package:simple_quiz_app/views/screens/auth/registration_screen.dart';
 import 'package:simple_quiz_app/views/screens/auth/forgot_password_screen.dart';
 import 'package:simple_quiz_app/views/screens/profile/profile_screen.dart';
+import 'package:simple_quiz_app/views/screens/profile/edit_profile_screen.dart';
+import 'package:simple_quiz_app/views/screens/profile/change_password_screen.dart';
 import 'package:simple_quiz_app/views/screens/settings/settings_screen.dart';
 import 'package:simple_quiz_app/view_models/import_viewmodel.dart';
 import 'package:simple_quiz_app/view_models/quiz_session_viewmodel.dart';
@@ -39,6 +41,8 @@ class AppRouter {
   static const String registration = '/registration';
   static const String forgotPassword = '/forgot-password';
   static const String profile = '/profile';
+  static const String editProfile = '/edit-profile';
+  static const String changePassword = '/change-password';
   static const String settings = '/settings';
 
   /// Route generation
@@ -215,6 +219,20 @@ class AppRouter {
         return MaterialPageRoute(
           builder: (_) => const AuthGuard(
             child: ProfileScreen(),
+          ),
+          settings: routeSettings,
+        );
+      case editProfile:
+        return MaterialPageRoute(
+          builder: (_) => const AuthGuard(
+            child: EditProfileScreen(),
+          ),
+          settings: routeSettings,
+        );
+      case changePassword:
+        return MaterialPageRoute(
+          builder: (_) => const AuthGuard(
+            child: ChangePasswordScreen(),
           ),
           settings: routeSettings,
         );

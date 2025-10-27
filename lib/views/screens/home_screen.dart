@@ -1902,9 +1902,12 @@ class _ProfileTabState extends State<_ProfileTab> {
               context,
               'Edit Profile',
               Icons.edit,
-              () {
-                // TODO: Navigate to edit profile screen
-                _showComingSoonDialog(context, 'Edit Profile');
+              () async {
+                final result = await Navigator.of(context).pushNamed('/edit-profile');
+                // Refresh profile if edit was successful
+                if (result == true && mounted) {
+                  context.read<ProfileViewModel>().refreshProfile();
+                }
               },
             ),
             const SizedBox(height: 8),
@@ -1912,9 +1915,17 @@ class _ProfileTabState extends State<_ProfileTab> {
               context,
               'Change Password',
               Icons.lock,
-              () {
-                // TODO: Navigate to change password screen
-                _showComingSoonDialog(context, 'Change Password');
+              () async {
+                final result = await Navigator.of(context).pushNamed('/change-password');
+                // Show success message if password was changed
+                if (result == true && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Password changed successfully'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                }
               },
             ),
           ],
