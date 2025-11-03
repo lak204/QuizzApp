@@ -377,10 +377,10 @@ class _ReviewWrongAnswersScreenState extends State<ReviewWrongAnswersScreen>
                       Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
+                          gradient: const LinearGradient(
                             colors: [
-                              const Color(0xFFFFF3E0),
-                              const Color(0xFFFFE0B2),
+                              Color(0xFFFFF3E0),
+                              Color(0xFFFFE0B2),
                             ],
                           ),
                           borderRadius: BorderRadius.circular(20),
@@ -396,7 +396,7 @@ class _ReviewWrongAnswersScreenState extends State<ReviewWrongAnswersScreen>
                           children: [
                             Container(
                               padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
+                              decoration: const BoxDecoration(
                                 color: Colors.white,
                                 shape: BoxShape.circle,
                               ),

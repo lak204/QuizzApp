@@ -318,7 +318,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           ),
           child: Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.error_outline_rounded,
                 color: AppColors.error,
                 size: AppSpacing.iconSizeMedium,

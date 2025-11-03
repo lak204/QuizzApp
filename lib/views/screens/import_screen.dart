@@ -40,6 +40,45 @@ class _ImportScreenContent extends StatelessWidget {
                 const SizedBox(height: 24),
                 const _SampleFileCard(),
                 const SizedBox(height: 24),
+                // Public toggle
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(
+                          viewModel.isPublic ? Icons.public : Icons.lock,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Public quiz',
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                              Text(
+                                viewModel.isPublic
+                                    ? 'Your quiz will appear in Public Quizzes'
+                                    : 'Only you can see this quiz in My Quizzes',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: viewModel.isPublic,
+                          onChanged: viewModel.setPublic,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 _ImportActionsCard(viewModel: viewModel),
                 const SizedBox(height: 16),
                 _ImportProgressIndicator(viewModel: viewModel),
@@ -102,31 +141,29 @@ class _FormatInstructionsCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             const Text(
-              'Your Excel file must follow this exact format:',
+              'Your Excel file must follow this format (headers are case-insensitive):',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 12),
             const _ExcelFormatTable(),
             const SizedBox(height: 16),
             const Text(
-              'Important Notes:',
+              'Requirements & Rules:',
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
+            const _BulletPoint('Use the FIRST sheet in the workbook; other sheets are ignored'),
+            const _BulletPoint('Row 1 must be headers: Question, OptionA, OptionB, OptionC, OptionD, CorrectAnswer'),
+            const _BulletPoint('Headers are case-insensitive, extra whitespace is ignored'),
+            const _BulletPoint('Each next row is one question; blank rows are skipped'),
+            const _BulletPoint('All options (A–D) must be non-empty'),
+            const _BulletPoint('CorrectAnswer must be exactly A, B, C, or D'),
+            const _BulletPoint('Optional column: Explanation — saved with the question if present'),
+            const _BulletPoint('Extra columns are ignored; merged cells and formulas are not supported'),
+            const _BulletPoint('Save as .xlsx or .xls (CSV is not supported for import here)'),
+            const _BulletPoint('Privacy (Public/Private) is chosen on this screen via the Public toggle — not in the Excel file'),
             const _BulletPoint(
-              'Sheet name can be anything (e.g., "Quiz Questions")',
-            ),
-            const _BulletPoint(
-              'First row must contain the exact column headers shown above',
-            ),
-            const _BulletPoint(
-              'Each row represents one quiz question',
-            ),
-            const _BulletPoint(
-              'CorrectAnswer must be exactly "A", "B", "C", or "D"',
-            ),
-            const _BulletPoint(
-              'File must be saved as .xlsx or .xls format',
+              'Privacy (Public/Private) is chosen on this screen via the Public toggle — not in the Excel file',
             ),
           ],
         ),
@@ -159,6 +196,7 @@ class _ExcelFormatTable extends StatelessWidget {
                 _TableCell('D', 'OptionC', isHeader: true),
                 _TableCell('E', 'OptionD', isHeader: true),
                 _TableCell('F', 'CorrectAnswer', isHeader: true),
+                _TableCell('G', 'Explanation (optional)', isHeader: true),
               ],
             ),
           ),
@@ -171,6 +209,7 @@ class _ExcelFormatTable extends StatelessWidget {
               _TableCell('4', '5'),
               _TableCell('5', '6'),
               _TableCell('6', 'B'),
+              _TableCell('7', 'Basic math'),
             ],
           ),
           // Another example row
@@ -182,6 +221,7 @@ class _ExcelFormatTable extends StatelessWidget {
               _TableCell('4', 'Green'),
               _TableCell('5', 'Yellow'),
               _TableCell('6', 'B'),
+              _TableCell('7', 'Rayleigh scattering'),
             ],
           ),
         ],
@@ -313,8 +353,9 @@ class _SampleFileCard extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('Sample File'),
         content: const Text(
-          'A sample file is available at: assets/sample/sample_quiz.csv\n\n'
-          'You can copy this file to your device and open it in Excel to see the correct format.',
+          'A sample file is available at: assets/sample/sample_quiz.xlsx\n\n'
+          'Columns: Question, OptionA, OptionB, OptionC, OptionD, CorrectAnswer, (optional) Explanation.\n'
+          'Visibility (Public/Private) is controlled by the Public toggle on the import screen.',
         ),
         actions: [
           TextButton(

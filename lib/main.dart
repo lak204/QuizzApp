@@ -20,20 +20,24 @@ import 'package:simple_quiz_app/view_models/theme_viewmodel.dart';
 import 'package:simple_quiz_app/test_database_init.dart';
 import 'package:simple_quiz_app/data/services/quiz_seed_service.dart';
 import 'package:simple_quiz_app/repository/quiz_repository_impl.dart';
+import 'package:simple_quiz_app/repository/hybrid_quiz_repository.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   try {
-    // Initialize database helper early to set up database factory
-    DatabaseHelper();
-    
-    // Test database initialization in debug mode
-    if (kDebugMode) {
-      try {
-        await DatabaseInitTest.testDatabaseInitialization();
-      } catch (e) {
-        print('⚠️ Database initialization test failed: $e');
+    // Initialize database only on non-web platforms
+    if (!kIsWeb) {
+      // Initialize database helper early to set up database factory
+      DatabaseHelper();
+      
+      // Test database initialization in debug mode (desktop/mobile only)
+      if (kDebugMode) {
+        try {
+          await DatabaseInitTest.testDatabaseInitialization();
+        } catch (e) {
+          print('⚠️ Database initialization test failed: $e');
+        }
       }
     }
     
@@ -102,14 +106,16 @@ void main() async {
       print('⚠️ Supabase is disabled - running in offline mode only');
     }
     
-    // Initialize seed quizzes
-    try {
-      final quizRepository = QuizRepositoryImpl();
-      final seedService = QuizSeedService(quizRepository);
-      await seedService.initializeSeedData();
-    } catch (e) {
-      if (kDebugMode) {
-        print('⚠️ Seed data initialization failed: $e');
+    // Initialize seed quizzes only when Supabase is disabled (offline-only mode)
+    if (!AppConfig.enableSupabase) {
+      try {
+        final quizRepository = QuizRepositoryImpl();
+        final seedService = QuizSeedService(quizRepository);
+        await seedService.initializeSeedData();
+      } catch (e) {
+        if (kDebugMode) {
+          print('⚠️ Seed data initialization failed: $e');
+        }
       }
     }
     
@@ -170,7 +176,9 @@ class SimpleQuizApp extends StatelessWidget {
         ),
         // Quiz List ViewModel
         ChangeNotifierProvider<QuizListViewModel>(
-          create: (_) => QuizListViewModel(),
+          create: (_) => QuizListViewModel(
+            quizRepository: HybridQuizRepository(),
+          ),
         ),
         // Theme ViewModel
         ChangeNotifierProvider<ThemeViewModel>(

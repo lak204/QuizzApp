@@ -50,6 +50,15 @@ class MockQuizRepository implements QuizRepository {
   }
 
   @override
+  Future<void> updateQuizWithQuestions(Quiz quiz, List<Question> questions) async {
+    await updateQuiz(quiz);
+    final idx = (quiz.id ?? 1) - 1;
+    if (idx >= 0 && idx < savedQuestions.length) {
+      savedQuestions[idx] = questions;
+    }
+  }
+
+  @override
   Future<int> getQuizCount() async {
     return savedQuizzes.length;
   }
@@ -88,6 +97,12 @@ class MockQuizRepository implements QuizRepository {
   
   @override
   Future<void> deleteQuizSession(int sessionId) async {}
+
+  @override
+  Future<List<Quiz>> searchQuizzes(String keyword) async {
+    final lower = keyword.toLowerCase();
+    return savedQuizzes.where((q) => q.title.toLowerCase().contains(lower)).toList();
+  }
 }
 
 void main() {

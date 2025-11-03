@@ -439,7 +439,7 @@ class AuthService extends ChangeNotifier {
   Stream<AuthState> get authStateChanges {
     if (!_supabaseService.isInitialized) {
       // Return an empty stream if Supabase is not initialized
-      return Stream.empty();
+      return const Stream.empty();
     }
     return _supabaseService.authStateChanges;
   }

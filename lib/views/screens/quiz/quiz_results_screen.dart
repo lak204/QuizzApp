@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import '../../../models/quiz_session.dart';
 import '../../../models/question.dart';
 import '../../../repository/quiz_repository_impl.dart';
+import '../../../repository/quiz_repository_supabase.dart';
 
 /// Screen to display quiz results with detailed breakdown
 /// Shows score, time taken, and list of questions with answers
 /// Allows user to review wrong answers or retake the quiz
 class QuizResultsScreen extends StatefulWidget {
-  final int sessionId;
+  final dynamic sessionId; // int (local) or String (Supabase UUID)
 
   const QuizResultsScreen({
     super.key,
@@ -28,28 +29,49 @@ class _QuizResultsScreenState extends State<QuizResultsScreen> {
   }
 
   Future<Map<String, dynamic>> _loadResults() async {
-    final repository = QuizRepositoryImpl();
-    
-    // Get session details
-    final session = await repository.getQuizSessionById(widget.sessionId);
-    if (session == null) {
-      throw Exception('Quiz session not found');
+    if (widget.sessionId is int) {
+      final repository = QuizRepositoryImpl();
+      final session = await repository.getQuizSessionById(widget.sessionId as int);
+      if (session == null) throw Exception('Quiz session not found');
+      final quiz = await repository.getQuizById(session.quizId);
+      if (quiz == null) throw Exception('Quiz not found');
+      final questions = await repository.getQuestionsByQuizId(session.quizId);
+      return {
+        'session': session,
+        'quiz': quiz,
+        'questions': questions,
+      };
+    } else if (widget.sessionId is String) {
+      final supa = QuizRepositorySupabase();
+      final m = await supa.fetchSession(widget.sessionId as String);
+      if (m == null) throw Exception('Quiz session not found');
+      final quizId = m['quiz_id'] as String;
+      final quiz = await supa.getQuizByUuid(quizId);
+      final questions = await supa.getQuestionsByQuizUuid(quizId);
+
+      // Build a transient QuizSession model from Supabase data for display
+      final userAnswersMap = (m['user_answers'] as Map?)?.map((k, v) => MapEntry(int.parse(k.toString()), v.toString())) ?? <int, String>{};
+      final session = QuizSession(
+        id: null,
+        quizId: 0, // not used in UI here
+        userId: null,
+        startedAt: DateTime.parse(m['started_at'] as String),
+        completedAt: m['completed_at'] != null ? DateTime.parse(m['completed_at'] as String) : null,
+        score: m['score'] as int?,
+        totalQuestions: m['total_questions'] as int?,
+        currentQuestionIndex: (m['current_question_index'] as int?) ?? 0,
+        userAnswers: userAnswersMap,
+        lastUpdatedAt: DateTime.parse(m['last_updated_at'] as String),
+      );
+
+      return {
+        'session': session,
+        'quiz': quiz!,
+        'questions': questions,
+      };
+    } else {
+      throw Exception('Unsupported session id type');
     }
-
-    // Get quiz details
-    final quiz = await repository.getQuizById(session.quizId);
-    if (quiz == null) {
-      throw Exception('Quiz not found');
-    }
-
-    // Get all questions
-    final questions = await repository.getQuestionsByQuizId(session.quizId);
-
-    return {
-      'session': session,
-      'quiz': quiz,
-      'questions': questions,
-    };
   }
 
   @override

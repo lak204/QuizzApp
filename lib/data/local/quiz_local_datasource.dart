@@ -148,6 +148,43 @@ class QuizLocalDataSource {
     }
   }
 
+  /// Update a quiz and replace all its questions in a single transaction
+  Future<void> updateQuizWithQuestions(Quiz quiz, List<Question> questions) async {
+    final db = await _databaseHelper.database;
+    try {
+      await db.transaction((txn) async {
+        // Update quiz row
+        await txn.update(
+          'quizzes',
+          quiz.toMap(),
+          where: 'id = ?',
+          whereArgs: [quiz.id],
+        );
+
+        // Remove existing questions
+        await txn.delete(
+          'questions',
+          where: 'quizId = ?',
+          whereArgs: [quiz.id],
+        );
+
+        // Insert replacement questions
+        for (final question in questions) {
+          final questionMap = question.toMap();
+          questionMap['quizId'] = quiz.id;
+
+          await txn.insert(
+            'questions',
+            questionMap,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+      });
+    } catch (e) {
+      throw DatabaseException('Failed to update quiz with questions: ${e.toString()}');
+    }
+  }
+
   /// Get the total number of quizzes
   Future<int> getQuizCount() async {
     final db = await _databaseHelper.database;
@@ -203,19 +240,19 @@ class QuizLocalDataSource {
     final db = await _databaseHelper.database;
     
     try {
-      // Get ONLY PRIVATE quizzes created by the user (isPublic = 0)
+      // Get ALL quizzes created by the user (both public and private)
       final List<Map<String, dynamic>> maps = await db.rawQuery('''
         SELECT q.*, COUNT(qu.id) as questionCount
         FROM quizzes q
         LEFT JOIN questions qu ON q.id = qu.quizId
-        WHERE q.creatorId = ? AND q.isPublic = 0
+        WHERE q.creatorId = ?
         GROUP BY q.id
         ORDER BY q.importedAt DESC
       ''', [userId]);
 
       return maps.map((map) => Quiz.fromMap(map)).toList();
     } catch (e) {
-      throw DatabaseException('Failed to get user private quizzes: ${e.toString()}');
+      throw DatabaseException('Failed to get user quizzes: ${e.toString()}');
     }
   }
 
@@ -293,7 +330,40 @@ class QuizLocalDataSource {
         LIMIT ?
       ''', [userId, limit]);
 
-      return maps;
+      // Process maps to add calculated fields
+      return maps.map((map) {
+        // Parse userAnswers to count answered questions
+        int answeredCount = 0;
+        final userAnswersStr = map['userAnswers'] as String?;
+        if (userAnswersStr != null && userAnswersStr.isNotEmpty && userAnswersStr != '{}') {
+          try {
+            final decoded = jsonDecode(userAnswersStr);
+            if (decoded is Map) {
+              answeredCount = decoded.length;
+            }
+          } catch (e) {
+            // If parsing fails, answeredCount remains 0
+          }
+        }
+
+        // Calculate progress percentage
+        final totalQuestions = map['totalQuestions'] as int? ?? 0;
+        final progressPercentage = totalQuestions > 0 
+            ? ((answeredCount / totalQuestions) * 100).round()
+            : 0;
+
+        // Determine if completed
+        final completedAt = map['completedAt'];
+        final isCompleted = completedAt != null && completedAt.toString().isNotEmpty;
+
+        // Add calculated fields
+        return {
+          ...map,
+          'answeredQuestionsCount': answeredCount,
+          'progressPercentage': progressPercentage,
+          'isCompleted': isCompleted,
+        };
+      }).toList();
     } catch (e) {
       throw DatabaseException('Failed to get recent quiz sessions with details: ${e.toString()}');
     }

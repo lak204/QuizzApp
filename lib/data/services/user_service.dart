@@ -7,13 +7,13 @@ import 'package:sqflite/sqflite.dart';
 /// Service class for handling user profile operations
 class UserService {
   final SupabaseService _supabaseService;
-  final DatabaseHelper _databaseHelper;
+  final DatabaseHelper? _databaseHelper;
   
   UserService({
     SupabaseService? supabaseService,
     DatabaseHelper? databaseHelper,
   }) : _supabaseService = supabaseService ?? SupabaseService.instance,
-       _databaseHelper = databaseHelper ?? DatabaseHelper();
+       _databaseHelper = kIsWeb ? null : (databaseHelper ?? DatabaseHelper());
   
   /// Get current user profile information
   Future<User?> getCurrentUserProfile() async {
@@ -35,7 +35,18 @@ class UserService {
   /// Get user statistics from local database
   Future<UserStatistics> getUserStatistics() async {
     try {
-      final db = await _databaseHelper.database;
+      // On web platform, database helper is not available
+      if (_databaseHelper == null || kIsWeb) {
+        return const UserStatistics(
+          totalQuizzesCreated: 0,
+          totalQuizzesTaken: 0,
+          averageScore: 0.0,
+          totalQuestionsAnswered: 0,
+          correctAnswers: 0,
+        );
+      }
+      
+      final db = await _databaseHelper!.database;
       
       // Get total quizzes created (count of quizzes in database)
       final quizzesResult = await db.rawQuery('SELECT COUNT(*) as count FROM quizzes');

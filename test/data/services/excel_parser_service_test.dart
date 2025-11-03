@@ -22,7 +22,7 @@ void main() {
     });
 
     test('should throw ExcelParsingException for invalid message', () {
-      final exception = ExcelParsingException('Test error message');
+      const exception = ExcelParsingException('Test error message');
       expect(exception.message, 'Test error message');
       expect(exception.toString(), 'ExcelParsingException: Test error message');
     });

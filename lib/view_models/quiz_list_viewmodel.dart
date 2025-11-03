@@ -141,4 +141,51 @@ class QuizListViewModel extends ChangeNotifier {
     _successMessage = null;
     notifyListeners();
   }
+
+  Future<void> fetchUserQuizzes(String userId) async {
+    try {
+      _setLoading(true);
+      _clearMessages();
+      final quizzes = await _quizRepository.getUserQuizzes(userId);
+      _quizzes = quizzes;
+      if (quizzes.isEmpty) {
+        _setSuccess('No quizzes found for this user.');
+      } else {
+        _clearMessages();
+      }
+    } catch (e) {
+      _setError('Failed to load user quizzes:  [${e.toString()}');
+      _quizzes = [];
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> searchQuizzes(String keyword) async {
+    try {
+      _setLoading(true);
+      _clearMessages();
+      final quizzes = await _quizRepository.searchQuizzes(keyword);
+      _quizzes = quizzes;
+      if (quizzes.isEmpty) {
+        _setSuccess('No quizzes found matching "$keyword".');
+      } else {
+        _clearMessages();
+      }
+    } catch (e) {
+      _setError('Failed to search quizzes: ${e.toString()}');
+      _quizzes = [];
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  // Chức năng filter lại dữ liệu quizzes đã được fetch theo search keyword (chỉ dùng cho Private filter)
+  void filterQuizzesByKeyword(String keyword) {
+    final lower = keyword.toLowerCase();
+    _quizzes = _quizzes.where((q) => q.title.toLowerCase().contains(lower)).toList();
+    notifyListeners();
+  }
+
+  QuizRepository get quizRepository => _quizRepository;
 }

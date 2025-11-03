@@ -73,6 +73,14 @@ class MockQuizRepository implements QuizRepository {
   }
 
   @override
+  Future<void> updateQuizWithQuestions(Quiz quiz, List<Question> questions) async {
+    if (_shouldThrowError) throw Exception('Database error');
+    await updateQuiz(quiz);
+    _questions.removeWhere((q) => q.quizId == quiz.id);
+    _questions.addAll(questions);
+  }
+
+  @override
   Future<int> getQuizCount() async {
     if (_shouldThrowError) throw Exception('Database error');
     return _quizzes.length;
@@ -113,6 +121,12 @@ class MockQuizRepository implements QuizRepository {
   
   @override
   Future<void> deleteQuizSession(int sessionId) async {}
+
+  @override
+  Future<List<Quiz>> searchQuizzes(String keyword) async {
+    final lower = keyword.toLowerCase();
+    return _quizzes.where((q) => q.title.toLowerCase().contains(lower)).toList();
+  }
 }
 
 void main() {
@@ -132,7 +146,7 @@ void main() {
       );
       
       testQuestions = [
-        Question(
+        const Question(
           id: 1,
           quizId: 1,
           questionText: 'What is 2 + 2?',
@@ -142,7 +156,7 @@ void main() {
           optionD: '6',
           correctAnswer: 'B',
         ),
-        Question(
+        const Question(
           id: 2,
           quizId: 1,
           questionText: 'What is the capital of France?',
@@ -408,7 +422,7 @@ void main() {
         questionCount: 1,
       );
       
-      final singleQuestion = Question(
+      const singleQuestion = Question(
         id: 3,
         quizId: 3,
         questionText: 'What is 1 + 1?',

@@ -7,6 +7,7 @@ import 'package:simple_quiz_app/views/screens/quiz_list_screen.dart';
 import 'package:simple_quiz_app/views/screens/import_screen.dart';
 import 'package:simple_quiz_app/views/screens/quiz_session_screen.dart';
 import 'package:simple_quiz_app/views/screens/quiz/create_quiz_screen.dart';
+import 'package:simple_quiz_app/views/screens/quiz/edit_quiz_screen.dart';
 import 'package:simple_quiz_app/views/screens/quiz/quiz_results_screen.dart';
 import 'package:simple_quiz_app/views/screens/quiz/review_wrong_answers_screen.dart';
 import 'package:simple_quiz_app/views/screens/auth/login_screen.dart';
@@ -16,9 +17,12 @@ import 'package:simple_quiz_app/views/screens/profile/profile_screen.dart';
 import 'package:simple_quiz_app/views/screens/profile/edit_profile_screen.dart';
 import 'package:simple_quiz_app/views/screens/profile/change_password_screen.dart';
 import 'package:simple_quiz_app/views/screens/settings/settings_screen.dart';
+import 'package:simple_quiz_app/views/screens/search_detail_screen.dart';
 import 'package:simple_quiz_app/view_models/import_viewmodel.dart';
 import 'package:simple_quiz_app/view_models/quiz_session_viewmodel.dart';
 import 'package:simple_quiz_app/view_models/quiz/create_quiz_viewmodel.dart';
+import 'package:simple_quiz_app/view_models/quiz/edit_quiz_viewmodel.dart';
+import 'package:simple_quiz_app/repository/quiz_repository_impl.dart';
 import 'package:simple_quiz_app/view_models/auth/login_viewmodel.dart';
 import 'package:simple_quiz_app/view_models/auth/registration_viewmodel.dart';
 import 'package:simple_quiz_app/view_models/auth/forgot_password_viewmodel.dart';
@@ -35,6 +39,7 @@ class AppRouter {
   static const String import = '/import';
   static const String quizSession = '/quiz-session';
   static const String createQuiz = '/create-quiz';
+  static const String editQuiz = '/edit-quiz';
   static const String quizResults = '/quiz-results';
   static const String reviewWrongAnswers = '/review-wrong-answers';
   static const String login = '/login';
@@ -44,6 +49,7 @@ class AppRouter {
   static const String editProfile = '/edit-profile';
   static const String changePassword = '/change-password';
   static const String settings = '/settings';
+  static const String searchDetail = '/search-detail';
 
   /// Route generation
   static Route<dynamic> generateRoute(RouteSettings routeSettings) {
@@ -74,48 +80,48 @@ class AppRouter {
         );
       case import:
         return MaterialPageRoute(
-          builder: (_) => AuthGuard(
+          builder: (context) => AuthGuard(
             child: ChangeNotifierProvider(
-              create: (_) => ImportViewModel(),
+              create: (context) => ImportViewModel(
+                authService: Provider.of<AuthService>(context, listen: false),
+              ),
               child: const ImportScreen(),
             ),
           ),
           settings: routeSettings,
         );
       case quizSession:
-        // Handle both int (quizId only) and Map (quizId + sessionId) arguments
-        int? quizId;
-        int? sessionId;
-        bool forceNew = false;
-        
+        int? quizIdInt;
+        String? quizIdUuid;
+
         if (routeSettings.arguments is int) {
-          quizId = routeSettings.arguments as int;
+          quizIdInt = routeSettings.arguments as int;
         } else if (routeSettings.arguments is Map) {
           final args = routeSettings.arguments as Map;
-          quizId = args['quizId'] as int?;
-          sessionId = args['sessionId'] as int?;
-          forceNew = args['forceNew'] as bool? ?? false;
+          final q = args['quizId'];
+          if (q is int) {
+            quizIdInt = q;
+          } else if (q is String) {
+            quizIdUuid = q;
+          }
         }
-        
-        if (quizId == null) {
+
+        if (quizIdInt == null && quizIdUuid == null) {
           return MaterialPageRoute(
             builder: (_) => const Scaffold(
-              body: Center(
-                child: Text('Invalid quiz ID'),
-              ),
+              body: Center(child: Text('Invalid quiz ID'),),
             ),
             settings: routeSettings,
           );
         }
-        
+
         return MaterialPageRoute(
           builder: (context) => AuthGuard(
             child: ChangeNotifierProvider(
               create: (context) {
                 final authService = Provider.of<AuthService>(context, listen: false);
                 final userId = authService.currentUser?.id;
-                return QuizSessionViewModel(userId: userId)
-                  ..initializeQuiz(quizId!, sessionId: sessionId, forceNew: forceNew);
+                return QuizSessionViewModel(userId: userId);
               },
               child: const QuizSessionScreen(),
             ),
@@ -124,17 +130,44 @@ class AppRouter {
         );
       case createQuiz:
         return MaterialPageRoute(
-          builder: (_) => AuthGuard(
+          builder: (context) => AuthGuard(
             child: ChangeNotifierProvider(
-              create: (_) => CreateQuizViewModel(),
+              create: (context) => CreateQuizViewModel(
+                authService: Provider.of<AuthService>(context, listen: false),
+              ),
               child: const CreateQuizScreen(),
             ),
           ),
           settings: routeSettings,
         );
+      case editQuiz:
+        int? quizIdInt;
+        if (routeSettings.arguments is int) {
+          quizIdInt = routeSettings.arguments as int;
+        }
+        if (quizIdInt == null) {
+          return MaterialPageRoute(
+            builder: (_) => const Scaffold(
+              body: Center(child: Text('Invalid quiz ID')),
+            ),
+            settings: routeSettings,
+          );
+        }
+        return MaterialPageRoute(
+          builder: (context) => AuthGuard(
+            child: ChangeNotifierProvider(
+              create: (context) => EditQuizViewModel(
+                repository: QuizRepositoryImpl(),
+                quizId: quizIdInt!,
+              ),
+              child: EditQuizScreen(quizId: quizIdInt!),
+            ),
+          ),
+          settings: routeSettings,
+        );
       case quizResults:
-        final sessionId = routeSettings.arguments as int?;
-        if (sessionId == null) {
+        final arg = routeSettings.arguments;
+        if (arg == null || (arg is! int && arg is! String)) {
           return MaterialPageRoute(
             builder: (_) => const Scaffold(
               body: Center(
@@ -146,7 +179,7 @@ class AppRouter {
         }
         return MaterialPageRoute(
           builder: (_) => AuthGuard(
-            child: QuizResultsScreen(sessionId: sessionId),
+            child: QuizResultsScreen(sessionId: arg),
           ),
           settings: routeSettings,
         );
@@ -241,6 +274,11 @@ class AppRouter {
           builder: (_) => const AuthGuard(
             child: SettingsScreen(),
           ),
+          settings: routeSettings,
+        );
+      case searchDetail:
+        return MaterialPageRoute(
+          builder: (context) => const AuthGuard(child: SearchDetailScreen()),
           settings: routeSettings,
         );
       default:

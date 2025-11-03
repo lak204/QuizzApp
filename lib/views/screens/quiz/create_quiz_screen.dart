@@ -421,10 +421,10 @@ class _CreateQuizScreenState extends State<CreateQuizScreen> {
       final success = await viewModel.createQuiz();
       
       if (success && mounted) {
-        // Show success message briefly, then navigate back
+        // Show success message briefly, then navigate back with success result
         await Future.delayed(const Duration(seconds: 1));
         if (mounted) {
-          Navigator.pop(context);
+          Navigator.pop(context, true);
         }
       }
     }

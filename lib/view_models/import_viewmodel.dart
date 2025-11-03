@@ -4,11 +4,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:excel/excel.dart';
 import 'package:simple_quiz_app/data/services/excel_parser_service.dart';
+import 'package:simple_quiz_app/data/services/auth_service.dart';
 import 'package:simple_quiz_app/repository/quiz_repository_impl.dart';
 import 'package:simple_quiz_app/models/question.dart';
 
 /// ViewModel for managing import screen state and file operations
 class ImportViewModel extends ChangeNotifier {
+  final AuthService? _authService;
+  
   // File selection state
   File? _selectedFile;
   String? _selectedFileName;
@@ -20,10 +23,13 @@ class ImportViewModel extends ChangeNotifier {
   bool _isImporting = false;
   String? _importProgress;
   int _importedQuestionCount = 0;
+  bool _isPublic = true; // default public
   
   // Services
   final ExcelParserService _excelParserService = ExcelParserService();
   final QuizRepositoryImpl _quizRepository = QuizRepositoryImpl();
+  
+  ImportViewModel({AuthService? authService}) : _authService = authService;
 
   // Getters
   File? get selectedFile => _selectedFile;
@@ -35,6 +41,12 @@ class ImportViewModel extends ChangeNotifier {
   bool get isImporting => _isImporting;
   String? get importProgress => _importProgress;
   int get importedQuestionCount => _importedQuestionCount;
+  bool get isPublic => _isPublic;
+
+  void setPublic(bool value) {
+    _isPublic = value;
+    notifyListeners();
+  }
 
   /// Clear all messages and reset state
   void _clearMessages() {
@@ -165,6 +177,13 @@ class ImportViewModel extends ChangeNotifier {
       // Parse the Excel file
       final quiz = await _excelParserService.parseExcelFile(_selectedFile!);
       
+      // Get current user ID and set as creator
+      final currentUserId = _authService?.currentUser?.id;
+      final quizWithCreator = quiz.copyWith(
+        creatorId: currentUserId,
+        isPublic: _isPublic,
+      );
+      
       _setImportProgress('Saving quiz to database...');
 
       // Get questions from the parsed quiz (we need to parse again to get questions)
@@ -175,8 +194,8 @@ class ImportViewModel extends ChangeNotifier {
         return;
       }
 
-      // Save to database
-      final savedQuiz = await _quizRepository.saveQuiz(quiz, questions);
+      // Save to database with creator ID
+      final savedQuiz = await _quizRepository.saveQuiz(quizWithCreator, questions);
       
       _importedQuestionCount = questions.length;
       _setImportProgress('Import completed successfully!');
@@ -269,6 +288,7 @@ class ImportViewModel extends ChangeNotifier {
       final optionC = _getCellValue(row, headerMap['optionc'] ?? -1);
       final optionD = _getCellValue(row, headerMap['optiond'] ?? -1);
       final correctAnswer = _getCellValue(row, headerMap['correctanswer'] ?? -1);
+      final explanation = _getCellValue(row, headerMap['explanation'] ?? -1);
 
       if (questionText.isEmpty || optionA.isEmpty || optionB.isEmpty || 
           optionC.isEmpty || optionD.isEmpty || correctAnswer.isEmpty) {
@@ -288,6 +308,7 @@ class ImportViewModel extends ChangeNotifier {
         optionC: optionC,
         optionD: optionD,
         correctAnswer: normalizedAnswer,
+        explanation: explanation.isEmpty ? null : explanation,
       );
     } catch (e) {
       debugPrint('Row $rowNumber: Error parsing question: $e');

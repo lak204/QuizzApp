@@ -67,20 +67,22 @@ class _SplashScreenState extends State<SplashScreen>
 
       // Check authentication status
       final authService = Provider.of<AuthService>(context, listen: false);
+      final navigator = Navigator.of(context);
       
       if (authService.isAuthenticated) {
         // User is logged in, go to home
         if (!mounted) return;
-        Navigator.pushReplacementNamed(context, '/home');
+        navigator.pushReplacementNamed('/home');
       } else {
         // User is not logged in, go to login
         if (!mounted) return;
-        Navigator.pushReplacementNamed(context, '/login');
+        navigator.pushReplacementNamed('/login');
       }
     } catch (e) {
       // On error, default to login screen
       if (mounted) {
-        Navigator.pushReplacementNamed(context, '/login');
+        final navigator = Navigator.of(context);
+        navigator.pushReplacementNamed('/login');
       }
     }
   }

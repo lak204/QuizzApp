@@ -23,6 +23,21 @@ class _QuizListScreenState extends State<QuizListScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final search = (args is Map ? args['search'] as String? : null);
+    final viewModel = context.read<QuizListViewModel>();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (search != null && search.trim().isNotEmpty) {
+        viewModel.searchQuizzes(search.trim());
+      } else {
+        viewModel.fetchQuizzes();
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -246,6 +261,7 @@ class _QuizListScreenState extends State<QuizListScreen> {
                   quiz: quiz,
                   onTap: () => _onQuizTap(context, quiz),
                   onDelete: () => _onQuizDelete(context, viewModel, quiz),
+                  onEdit: () => _onQuizEdit(context, quiz),
                 );
               },
             ),
@@ -292,6 +308,19 @@ class _QuizListScreenState extends State<QuizListScreen> {
     );
   }
 
+  /// Handle quiz edit
+  void _onQuizEdit(BuildContext context, quiz) async {
+    final result = await Navigator.pushNamed(
+      context,
+      '/edit-quiz',
+      arguments: quiz.id,
+    );
+    if (result == true && context.mounted) {
+      // Refresh list to reflect edits
+      context.read<QuizListViewModel>().refreshQuizzes();
+    }
+  }
+
   /// Handle logout action
   void _handleLogout(BuildContext context) {
     try {
@@ -300,7 +329,7 @@ class _QuizListScreenState extends State<QuizListScreen> {
       logoutViewModel.performLogout(context);
     } catch (e) {
       // Fallback if Provider is not available
-      print('Logout error: $e');
+      debugPrint('Logout error: $e');
       // Navigate to login screen directly
       Navigator.of(context).pushNamedAndRemoveUntil(
         '/login',

@@ -6,7 +6,7 @@ void main() {
     late Question question;
 
     setUp(() {
-      question = Question(
+      question = const Question(
         id: 1,
         quizId: 1,
         questionText: 'What is 2 + 2?',
@@ -143,7 +143,7 @@ void main() {
     });
 
     test('should support equality comparison', () {
-      final sameQuestion = Question(
+      const sameQuestion = Question(
         id: 1,
         quizId: 1,
         questionText: 'What is 2 + 2?',
@@ -154,7 +154,7 @@ void main() {
         correctAnswer: 'B',
       );
 
-      final differentQuestion = Question(
+      const differentQuestion = Question(
         id: 2,
         quizId: 1,
         questionText: 'What is 2 + 2?',
@@ -170,7 +170,7 @@ void main() {
     });
 
     test('should have consistent hashCode', () {
-      final sameQuestion = Question(
+      const sameQuestion = Question(
         id: 1,
         quizId: 1,
         questionText: 'What is 2 + 2?',

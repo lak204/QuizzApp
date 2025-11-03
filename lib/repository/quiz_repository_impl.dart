@@ -52,6 +52,11 @@ class QuizRepositoryImpl implements QuizRepository {
   }
 
   @override
+  Future<void> updateQuizWithQuestions(Quiz quiz, List<Question> questions) async {
+    await _localDataSource.updateQuizWithQuestions(quiz, questions);
+  }
+
+  @override
   Future<int> getQuizCount() async {
     return await _localDataSource.getQuizCount();
   }
@@ -109,5 +114,19 @@ class QuizRepositoryImpl implements QuizRepository {
   @override
   Future<void> deleteQuizSession(int sessionId) async {
     return await _localDataSource.deleteQuizSession(sessionId);
+  }
+
+  @override
+  Future<List<Quiz>> searchQuizzes(String keyword) async {
+    final all = await _localDataSource.getAllQuizzes();
+    final lower = keyword.toLowerCase();
+    return all.where((q) {
+      final inTitle = q.title.toLowerCase().contains(lower);
+      final inDesc = (q.description ?? '').toLowerCase().contains(lower);
+      final inCategory = (q.category ?? '').toLowerCase().contains(lower);
+      final inDifficulty = (q.difficulty ?? '').toLowerCase().contains(lower);
+      final inTags = (q.tags).map((t) => t.toLowerCase()).any((t) => t.contains(lower));
+      return inTitle || inDesc || inCategory || inDifficulty || inTags;
+    }).toList();
   }
 }

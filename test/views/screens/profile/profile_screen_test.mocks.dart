@@ -91,6 +91,7 @@ class MockProfileViewModel extends _i1.Mock implements _i2.ProfileViewModel {
   _i3.Future<bool> updateProfile({
     String? displayName,
     String? avatarUrl,
+    String? bio,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -99,6 +100,7 @@ class MockProfileViewModel extends _i1.Mock implements _i2.ProfileViewModel {
           {
             #displayName: displayName,
             #avatarUrl: avatarUrl,
+            #bio: bio,
           },
         ),
         returnValue: _i3.Future<bool>.value(false),
@@ -133,15 +135,6 @@ class MockProfileViewModel extends _i1.Mock implements _i2.ProfileViewModel {
       );
 
   @override
-  void dispose() => super.noSuchMethod(
-        Invocation.method(
-          #dispose,
-          [],
-        ),
-        returnValueForMissingStub: null,
-      );
-
-  @override
   void addListener(_i4.VoidCallback? listener) => super.noSuchMethod(
         Invocation.method(
           #addListener,
@@ -155,6 +148,15 @@ class MockProfileViewModel extends _i1.Mock implements _i2.ProfileViewModel {
         Invocation.method(
           #removeListener,
           [listener],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void dispose() => super.noSuchMethod(
+        Invocation.method(
+          #dispose,
+          [],
         ),
         returnValueForMissingStub: null,
       );
