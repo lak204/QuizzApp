@@ -9,7 +9,7 @@ import 'package:mockito/mockito.dart' as _i1;
 import 'package:mockito/src/dummies.dart' as _i7;
 import 'package:simple_quiz_app/data/local/database_helper.dart' as _i6;
 import 'package:simple_quiz_app/data/services/supabase_service.dart' as _i5;
-import 'package:sqflite/sqflite.dart' as _i3;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' as _i3;
 import 'package:supabase_flutter/supabase_flutter.dart' as _i2;
 
 // ignore_for_file: type=lint
@@ -152,8 +152,8 @@ class MockSupabaseService extends _i1.Mock implements _i5.SupabaseService {
 
   @override
   _i4.Future<_i2.AuthResponse> signUpWithEmail({
-    required String email,
-    required String password,
+    required String? email,
+    required String? password,
     Map<String, dynamic>? metadata,
   }) =>
       (super.noSuchMethod(
@@ -174,6 +174,7 @@ class MockSupabaseService extends _i1.Mock implements _i5.SupabaseService {
             {
               #email: email,
               #password: password,
+              #metadata: metadata,
             },
           ),
         )),
@@ -207,6 +208,16 @@ class MockSupabaseService extends _i1.Mock implements _i5.SupabaseService {
         Invocation.method(
           #updateUserMetadata,
           [metadata],
+        ),
+        returnValue: _i4.Future<void>.value(),
+        returnValueForMissingStub: _i4.Future<void>.value(),
+      ) as _i4.Future<void>);
+
+  @override
+  _i4.Future<void> updatePassword(String? newPassword) => (super.noSuchMethod(
+        Invocation.method(
+          #updatePassword,
+          [newPassword],
         ),
         returnValue: _i4.Future<void>.value(),
         returnValueForMissingStub: _i4.Future<void>.value(),

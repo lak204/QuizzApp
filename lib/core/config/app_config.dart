@@ -52,7 +52,7 @@ class AppConfig {
       return value;
     } catch (e) {
       if (e is ConfigException) rethrow;
-      throw ConfigException('Environment not initialized. Please ensure .env file exists and is loaded properly.');
+      throw const ConfigException('Environment not initialized. Please ensure .env file exists and is loaded properly.');
     }
   }
   
@@ -148,7 +148,7 @@ class AppConfig {
   /// Validate URL format
   static void _validateUrl(String key, String url) {
     final uri = Uri.tryParse(url);
-    if (uri == null || !uri.hasAbsolutePath) {
+    if (uri == null || (!uri.hasScheme || uri.scheme != 'https')) {
       throw ConfigException('Invalid URL format for $key: $url');
     }
   }

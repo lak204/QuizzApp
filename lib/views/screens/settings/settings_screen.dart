@@ -134,17 +134,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// Build language settings section
-  Widget _buildLanguageSection(BuildContext context, SettingsViewModel viewModel) {
-    return _buildSettingsSection(
-      context,
-      'Language',
-      Icons.language,
-      [
-        _buildLanguageTile(context, viewModel),
-      ],
-    );
-  }
 
   /// Build notification settings section
   Widget _buildNotificationSection(BuildContext context, SettingsViewModel viewModel) {
@@ -354,12 +343,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               // Use LogoutViewModel for proper logout
               try {
                 final logoutViewModel = context.read<LogoutViewModel>();
-                await logoutViewModel.performLogout(context);
+                final logoutContext = context;
+                await logoutViewModel.performLogout(logoutContext);
               } catch (e) {
                 // Fallback if Provider is not available
-                print('Logout error: $e');
+                debugPrint('Logout error: $e');
                 if (!mounted) return;
-                Navigator.of(context).pushNamedAndRemoveUntil(
+                final navigator = Navigator.of(context);
+                navigator.pushNamedAndRemoveUntil(
                   '/login',
                   (route) => false,
                 );
@@ -418,17 +409,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// Build language selection tile
-  Widget _buildLanguageTile(BuildContext context, SettingsViewModel viewModel) {
-    final languageName = viewModel.languageCode == 'en' ? 'English' : 'Tiếng Việt';
-    return ListTile(
-      leading: const Icon(Icons.language),
-      title: const Text('Language'),
-      subtitle: Text(languageName),
-      trailing: const Icon(Icons.arrow_forward_ios),
-      onTap: () => _showLanguageDialog(context, viewModel),
-    );
-  }
 
   /// Build switch tile
   Widget _buildSwitchTile(
@@ -576,48 +556,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// Show language selection dialog
-  void _showLanguageDialog(BuildContext context, SettingsViewModel viewModel) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Select Language'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            RadioListTile<String>(
-              title: const Text('English'),
-              value: 'en',
-              groupValue: viewModel.languageCode,
-              onChanged: (value) {
-                if (value != null) {
-                  viewModel.updateLanguageCode(value);
-                  Navigator.of(context).pop();
-                }
-              },
-            ),
-            RadioListTile<String>(
-              title: const Text('Tiếng Việt'),
-              value: 'vi',
-              groupValue: viewModel.languageCode,
-              onChanged: (value) {
-                if (value != null) {
-                  viewModel.updateLanguageCode(value);
-                  Navigator.of(context).pop();
-                }
-              },
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-        ],
-      ),
-    );
-  }
 
   /// Show reset confirmation dialog
   void _showResetDialog(BuildContext context, SettingsViewModel viewModel) {

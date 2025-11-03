@@ -4,6 +4,7 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i5;
+import 'dart:ui' as _i7;
 
 import 'package:mockito/mockito.dart' as _i1;
 import 'package:simple_quiz_app/data/services/auth_service.dart' as _i3;
@@ -89,6 +90,7 @@ class MockUserService extends _i1.Mock implements _i4.UserService {
   _i5.Future<bool> updateUserProfile({
     String? displayName,
     String? avatarUrl,
+    String? bio,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -97,6 +99,7 @@ class MockUserService extends _i1.Mock implements _i4.UserService {
           {
             #displayName: displayName,
             #avatarUrl: avatarUrl,
+            #bio: bio,
           },
         ),
         returnValue: _i5.Future<bool>.value(false),
@@ -124,9 +127,15 @@ class MockAuthService extends _i1.Mock implements _i3.AuthService {
       ) as _i5.Stream<_i6.AuthState>);
 
   @override
+  bool get hasListeners => (super.noSuchMethod(
+        Invocation.getter(#hasListeners),
+        returnValue: false,
+      ) as bool);
+
+  @override
   _i5.Future<_i3.AuthResult> registerUser({
-    required String email,
-    required String password,
+    required String? email,
+    required String? password,
     String? fullName,
     String? phoneNumber,
   }) =>
@@ -149,6 +158,8 @@ class MockAuthService extends _i1.Mock implements _i3.AuthService {
             {
               #email: email,
               #password: password,
+              #fullName: fullName,
+              #phoneNumber: phoneNumber,
             },
           ),
         )),
@@ -200,6 +211,24 @@ class MockAuthService extends _i1.Mock implements _i3.AuthService {
       ) as _i5.Future<_i3.AuthResult>);
 
   @override
+  _i5.Future<_i3.AuthResult> changePassword({required String? newPassword}) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #changePassword,
+          [],
+          {#newPassword: newPassword},
+        ),
+        returnValue: _i5.Future<_i3.AuthResult>.value(_FakeAuthResult_1(
+          this,
+          Invocation.method(
+            #changePassword,
+            [],
+            {#newPassword: newPassword},
+          ),
+        )),
+      ) as _i5.Future<_i3.AuthResult>);
+
+  @override
   _i5.Future<_i3.AuthResult> signOut() => (super.noSuchMethod(
         Invocation.method(
           #signOut,
@@ -213,4 +242,40 @@ class MockAuthService extends _i1.Mock implements _i3.AuthService {
           ),
         )),
       ) as _i5.Future<_i3.AuthResult>);
+
+  @override
+  void dispose() => super.noSuchMethod(
+        Invocation.method(
+          #dispose,
+          [],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void addListener(_i7.VoidCallback? listener) => super.noSuchMethod(
+        Invocation.method(
+          #addListener,
+          [listener],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void removeListener(_i7.VoidCallback? listener) => super.noSuchMethod(
+        Invocation.method(
+          #removeListener,
+          [listener],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void notifyListeners() => super.noSuchMethod(
+        Invocation.method(
+          #notifyListeners,
+          [],
+        ),
+        returnValueForMissingStub: null,
+      );
 }

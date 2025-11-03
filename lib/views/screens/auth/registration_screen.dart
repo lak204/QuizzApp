@@ -376,7 +376,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           ),
           child: Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.error_outline_rounded,
                 color: AppColors.error,
                 size: AppSpacing.iconSizeMedium,

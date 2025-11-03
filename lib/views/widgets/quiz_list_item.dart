@@ -8,12 +8,14 @@ class QuizListItem extends StatelessWidget {
   final Quiz quiz;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
+  final VoidCallback? onEdit;
 
   const QuizListItem({
     super.key,
     required this.quiz,
     this.onTap,
     this.onDelete,
+    this.onEdit,
   });
 
   @override
@@ -111,6 +113,12 @@ class QuizListItem extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (onEdit != null)
+              IconButton(
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: onEdit,
+                tooltip: 'Edit quiz',
+              ),
             if (onDelete != null)
               IconButton(
                 icon: const Icon(Icons.delete_outline),

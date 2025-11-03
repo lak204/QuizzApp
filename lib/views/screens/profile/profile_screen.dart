@@ -305,10 +305,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               'Change Password',
               Icons.lock,
               () async {
-                final result = await Navigator.of(context).pushNamed('/change-password');
+                final navigator = Navigator.of(context);
+                final messenger = ScaffoldMessenger.of(context);
+                final result = await navigator.pushNamed('/change-password');
                 // Show success message if password was changed
                 if (result == true && mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     const SnackBar(
                       content: Text('Password changed successfully'),
                       backgroundColor: Colors.green,
@@ -366,21 +368,4 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-
-  /// Show coming soon dialog for unimplemented features
-  void _showComingSoonDialog(BuildContext context, String feature) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('$feature Coming Soon'),
-        content: Text('The $feature feature is currently under development.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
 }

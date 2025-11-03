@@ -27,6 +27,9 @@ abstract class QuizRepository {
   
   /// Update a quiz
   Future<void> updateQuiz(Quiz quiz);
+
+  /// Update a quiz and replace all its questions
+  Future<void> updateQuizWithQuestions(Quiz quiz, List<Question> questions);
   
   /// Get the total number of quizzes
   Future<int> getQuizCount();
@@ -63,4 +66,6 @@ abstract class QuizRepository {
   
   /// Delete a quiz session
   Future<void> deleteQuizSession(int sessionId);
+
+  Future<List<Quiz>> searchQuizzes(String keyword);
 }

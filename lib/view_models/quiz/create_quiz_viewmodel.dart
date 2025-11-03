@@ -3,10 +3,12 @@ import 'package:simple_quiz_app/models/quiz.dart';
 import 'package:simple_quiz_app/models/question.dart';
 import 'package:simple_quiz_app/repository/quiz_repository.dart';
 import 'package:simple_quiz_app/repository/quiz_repository_impl.dart';
+import 'package:simple_quiz_app/data/services/auth_service.dart';
 
 /// ViewModel for managing quiz creation form state and operations
 class CreateQuizViewModel extends ChangeNotifier {
   final QuizRepository _quizRepository;
+  final AuthService? _authService;
   
   // Form state
   final TextEditingController _titleController = TextEditingController();
@@ -28,8 +30,9 @@ class CreateQuizViewModel extends ChangeNotifier {
   // Validation state
   final Map<String, String> _validationErrors = {};
 
-  CreateQuizViewModel({QuizRepository? quizRepository})
-      : _quizRepository = quizRepository ?? QuizRepositoryImpl() {
+  CreateQuizViewModel({QuizRepository? quizRepository, AuthService? authService})
+      : _quizRepository = quizRepository ?? QuizRepositoryImpl(),
+        _authService = authService {
     // Initialize with one empty question
     _addQuestion();
   }
@@ -284,6 +287,9 @@ class CreateQuizViewModel extends ChangeNotifier {
         return false;
       }
 
+      // Get current user ID
+      final currentUserId = _authService?.currentUser?.id;
+      
       // Create quiz object
       final quiz = Quiz(
         title: _titleController.text.trim(),
@@ -294,6 +300,7 @@ class CreateQuizViewModel extends ChangeNotifier {
         difficulty: _selectedDifficulty,
         importedAt: DateTime.now(),
         questionCount: _questions.length,
+        creatorId: currentUserId,
         isPublic: _isPublic,
         tags: _tags,
       );

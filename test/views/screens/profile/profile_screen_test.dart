@@ -106,7 +106,7 @@ void main() {
           avatarUrl: 'https://example.com/avatar.jpg',
           createdAt: DateTime.parse('2023-01-01T00:00:00.000Z'),
         );
-        final mockStatistics = const UserStatistics(
+        const mockStatistics = UserStatistics(
           totalQuizzesCreated: 5,
           totalQuizzesTaken: 10,
           averageScore: 85.5,
@@ -147,7 +147,7 @@ void main() {
           email: 'test@example.com',
           createdAt: DateTime.parse('2023-01-01T00:00:00.000Z'),
         );
-        final mockStatistics = const UserStatistics(
+        const mockStatistics = UserStatistics(
           totalQuizzesCreated: 0,
           totalQuizzesTaken: 0,
           averageScore: 0.0,
@@ -179,7 +179,7 @@ void main() {
           displayName: 'John Doe',
           createdAt: DateTime.parse('2023-01-01T00:00:00.000Z'),
         );
-        final mockStatistics = const UserStatistics(
+        const mockStatistics = UserStatistics(
           totalQuizzesCreated: 0,
           totalQuizzesTaken: 0,
           averageScore: 0.0,
@@ -238,7 +238,7 @@ void main() {
           displayName: 'Test User',
           createdAt: DateTime.parse('2023-01-01T00:00:00.000Z'),
         );
-        final mockStatistics = const UserStatistics(
+        const mockStatistics = UserStatistics(
           totalQuizzesCreated: 0,
           totalQuizzesTaken: 0,
           averageScore: 0.0,
@@ -275,7 +275,7 @@ void main() {
           displayName: 'Test User',
           createdAt: DateTime.parse('2023-01-01T00:00:00.000Z'),
         );
-        final mockStatistics = const UserStatistics(
+        const mockStatistics = UserStatistics(
           totalQuizzesCreated: 0,
           totalQuizzesTaken: 0,
           averageScore: 0.0,
@@ -310,7 +310,7 @@ void main() {
           displayName: 'Test User',
           createdAt: DateTime.parse('2023-01-01T00:00:00.000Z'),
         );
-        final mockStatistics = const UserStatistics(
+        const mockStatistics = UserStatistics(
           totalQuizzesCreated: 0,
           totalQuizzesTaken: 0,
           averageScore: 0.0,
@@ -347,7 +347,7 @@ void main() {
           displayName: 'Test User',
           createdAt: DateTime.parse('2023-01-01T00:00:00.000Z'),
         );
-        final mockStatistics = const UserStatistics(
+        const mockStatistics = UserStatistics(
           totalQuizzesCreated: 0,
           totalQuizzesTaken: 0,
           averageScore: 0.0,
@@ -379,7 +379,7 @@ void main() {
           displayName: 'Test User',
           createdAt: DateTime.parse('2023-01-01T00:00:00.000Z'),
         );
-        final mockStatistics = const UserStatistics(
+        const mockStatistics = UserStatistics(
           totalQuizzesCreated: 0,
           totalQuizzesTaken: 0,
           averageScore: 0.0,
@@ -414,7 +414,7 @@ void main() {
           displayName: 'Test User',
           createdAt: DateTime.parse('2023-01-01T00:00:00.000Z'),
         );
-        final mockStatistics = const UserStatistics(
+        const mockStatistics = UserStatistics(
           totalQuizzesCreated: 0,
           totalQuizzesTaken: 0,
           averageScore: 0.0,

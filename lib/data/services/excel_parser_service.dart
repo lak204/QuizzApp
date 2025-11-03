@@ -15,6 +15,11 @@ class ExcelParserService {
     'CorrectAnswer',
   ];
 
+  /// Optional headers (will be used if present)
+  static const List<String> optionalHeaders = [
+    'Explanation',
+  ];
+
   /// Parse Excel file and extract quiz data
   /// Returns a Quiz object with all questions from the file
   Future<Quiz> parseExcelFile(File file, {String? quizTitle}) async {
@@ -28,7 +33,7 @@ class ExcelParserService {
       final table = excel.tables[sheet];
 
       if (table == null) {
-        throw ExcelParsingException('No data found in Excel file');
+        throw const ExcelParsingException('No data found in Excel file');
       }
 
       // Validate headers
@@ -39,7 +44,7 @@ class ExcelParserService {
       final questions = _extractQuestions(table, headers);
 
       if (questions.isEmpty) {
-        throw ExcelParsingException('No valid questions found in Excel file');
+        throw const ExcelParsingException('No valid questions found in Excel file');
       }
 
       // Create quiz with default title if not provided
@@ -65,7 +70,7 @@ class ExcelParserService {
   /// Extract headers from the first row of the table
   List<String> _extractHeaders(Sheet table) {
     if (table.rows.isEmpty) {
-      throw ExcelParsingException('Excel file is empty');
+      throw const ExcelParsingException('Excel file is empty');
     }
 
     final headerRow = table.rows[0];
@@ -139,6 +144,7 @@ class ExcelParserService {
       final optionC = _getCellValue(row, headerMap['optionc'] ?? -1);
       final optionD = _getCellValue(row, headerMap['optiond'] ?? -1);
       final correctAnswer = _getCellValue(row, headerMap['correctanswer'] ?? -1);
+      final explanation = _getCellValue(row, headerMap['explanation'] ?? -1);
 
       // Validate required fields
       if (questionText.isEmpty) {
@@ -171,6 +177,7 @@ class ExcelParserService {
         optionC: optionC,
         optionD: optionD,
         correctAnswer: normalizedAnswer,
+        explanation: explanation.isEmpty ? null : explanation,
       );
     } catch (e) {
       print('Row $rowNumber: Error parsing question: $e');

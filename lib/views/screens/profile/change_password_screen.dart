@@ -73,7 +73,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   /// Build security info card
   Widget _buildSecurityInfoCard(BuildContext context) {
     return Card(
-      color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
+      color: Theme.of(context).colorScheme.primaryContainer.withAlpha(77),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

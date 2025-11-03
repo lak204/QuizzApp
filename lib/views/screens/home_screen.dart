@@ -1,15 +1,13 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:provider/provider.dart';
 import 'package:simple_quiz_app/data/services/auth_service.dart';
+import 'package:simple_quiz_app/view_models/quiz_list_viewmodel.dart';
 import 'package:simple_quiz_app/view_models/auth/logout_viewmodel.dart';
 import 'package:simple_quiz_app/view_models/profile/profile_viewmodel.dart';
 import 'package:simple_quiz_app/view_models/settings/settings_viewmodel.dart';
-import 'package:simple_quiz_app/view_models/theme_viewmodel.dart';
 import 'package:simple_quiz_app/models/settings.dart';
-import 'package:simple_quiz_app/repository/quiz_repository_impl.dart';
-import 'package:simple_quiz_app/views/widgets/quiz/quiz_privacy_badge.dart';
-import 'package:simple_quiz_app/views/widgets/quiz/quiz_tags_display.dart';
+import 'package:simple_quiz_app/models/quiz.dart';
 
 /// Home screen with main navigation and quick access features
 class HomeScreen extends StatefulWidget {
@@ -63,8 +61,102 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 /// Home tab content
-class _HomeTab extends StatelessWidget {
+class _HomeTab extends StatefulWidget {
   const _HomeTab();
+  @override
+  State<_HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<_HomeTab> {
+  late QuizListViewModel _quizListViewModel;
+  String? _userId;
+  StreamSubscription? _authSub;
+
+  // --- Thêm biến trạng thái recent activity ---
+  List<Map<String, dynamic>> _recentActivities = [];
+  bool _activityLoading = false;
+  String? _activityError;
+
+  // Thêm biến:
+  List<Quiz> _publicQuizzes = [];
+  bool _publicLoading = false;
+  String? _publicError;
+
+  @override
+  void initState() {
+    super.initState();
+    final authService = Provider.of<AuthService>(context, listen: false);
+    _userId = authService.currentUser?.id;
+    _quizListViewModel = QuizListViewModel();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_userId != null) {
+        _quizListViewModel.fetchUserQuizzes(_userId!);
+        fetchRecentActivities(_userId!);
+      } else {
+        _quizListViewModel.fetchQuizzes();
+      }
+      fetchPublicQuizzes();
+    });
+
+    // Listen for auth changes to refresh My Quizzes when user becomes available
+    _authSub = authService.authStateChanges.listen((_) {
+      final newUserId = authService.currentUser?.id;
+      if (newUserId != null && newUserId != _userId) {
+        setState(() {
+          _userId = newUserId;
+        });
+        _quizListViewModel.fetchUserQuizzes(newUserId);
+        fetchRecentActivities(newUserId);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> fetchRecentActivities(String userId) async {
+    setState(() {
+      _activityLoading = true;
+      _activityError = null;
+    });
+    try {
+      // Sửa đoạn này, dùng getter quizRepository
+      final repo = _quizListViewModel.quizRepository;
+      final result = await repo.getRecentQuizSessionsWithDetails(userId, limit: 5);
+      setState(() {
+        _recentActivities = result;
+        _activityLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _activityError = 'Failed to load recent activity';
+        _activityLoading = false;
+      });
+    }
+  }
+
+  Future<void> fetchPublicQuizzes() async {
+    setState(() {
+      _publicLoading = true;
+      _publicError = null;
+    });
+    try {
+      final publicList = await _quizListViewModel.quizRepository.getPublicQuizzes();
+      setState(() {
+        // Defensive filter to ensure only truly public quizzes are shown
+        _publicQuizzes = publicList.where((q) => q.isPublic).toList();
+        _publicLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _publicError = 'Failed to load public quizzes';
+        _publicLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,9 +166,7 @@ class _HomeTab extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications),
-            onPressed: () {
-              // TODO: Implement notifications
-            },
+            onPressed: () {},
           ),
         ],
       ),
@@ -85,27 +175,14 @@ class _HomeTab extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Welcome Section
             _buildWelcomeSection(context),
-            
             const SizedBox(height: 24),
-            
-            // Quick Actions
             _buildQuickActions(context),
-            
             const SizedBox(height: 24),
-            
-            // Public Quizzes Section (NEW)
             _buildPublicQuizzesSection(context),
-            
             const SizedBox(height: 24),
-            
-            // My Quizzes Section (UPDATED - only user's quizzes)
             _buildMyQuizzesSection(context),
-            
             const SizedBox(height: 24),
-            
-            // Recent Activity (ENHANCED - with resume button)
             _buildRecentActivity(context),
           ],
         ),
@@ -124,7 +201,7 @@ class _HomeTab extends StatelessWidget {
         gradient: LinearGradient(
           colors: [
             Theme.of(context).colorScheme.primary,
-            Theme.of(context).colorScheme.primary.withValues(alpha: 0.8),
+            Theme.of(context).colorScheme.primary.withAlpha((0.8 * 255).toInt()),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -145,14 +222,14 @@ class _HomeTab extends StatelessWidget {
           Text(
             user?.email ?? 'Quiz Master',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: Colors.white.withValues(alpha: 0.9),
+              color: Colors.white.withAlpha((0.9 * 255).toInt()),
             ),
           ),
           const SizedBox(height: 16),
           Text(
             'Ready to learn something new today?',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Colors.white.withValues(alpha: 0.8),
+              color: Colors.white.withAlpha((0.8 * 255).toInt()),
             ),
           ),
         ],
@@ -180,7 +257,15 @@ class _HomeTab extends StatelessWidget {
                 title: 'Take Quiz',
                 subtitle: 'Start a quiz',
                 onTap: () {
-                  Navigator.pushNamed(context, '/quiz-list');
+                  Navigator.pushNamed(context, '/quiz-list').then((_) {
+                    if (_userId != null) {
+                      _quizListViewModel.fetchUserQuizzes(_userId!);
+                      fetchRecentActivities(_userId!);
+                    } else {
+                      _quizListViewModel.fetchQuizzes();
+                    }
+                    fetchPublicQuizzes();
+                  });
                 },
               ),
             ),
@@ -192,7 +277,17 @@ class _HomeTab extends StatelessWidget {
                 title: 'Create Quiz',
                 subtitle: 'Make new quiz',
                 onTap: () {
-                  Navigator.pushNamed(context, '/create-quiz');
+                  Navigator.pushNamed(context, '/create-quiz').then((result) {
+                    if (result == true) {
+                      if (_userId != null) {
+                        _quizListViewModel.fetchUserQuizzes(_userId!);
+                        fetchRecentActivities(_userId!);
+                      } else {
+                        _quizListViewModel.fetchQuizzes();
+                      }
+                      fetchPublicQuizzes();
+                    }
+                  });
                 },
               ),
             ),
@@ -208,7 +303,16 @@ class _HomeTab extends StatelessWidget {
                 title: 'Import Quiz',
                 subtitle: 'From Excel file',
                 onTap: () {
-                  Navigator.pushNamed(context, '/import');
+                  Navigator.pushNamed(context, '/import').then((result) {
+                    // Regardless of result, refresh lists after potential import
+                    if (_userId != null) {
+                      _quizListViewModel.fetchUserQuizzes(_userId!);
+                      fetchRecentActivities(_userId!);
+                    } else {
+                      _quizListViewModel.fetchQuizzes();
+                    }
+                    fetchPublicQuizzes();
+                  });
                 },
               ),
             ),
@@ -217,10 +321,19 @@ class _HomeTab extends StatelessWidget {
               child: _buildActionCard(
                 context,
                 icon: Icons.search,
-                title: 'Search',
+                title: 'Search Quiz',
                 subtitle: 'Find quizzes',
                 onTap: () {
-                  // TODO: Implement search
+                  Navigator.pushNamed(context, '/search-detail').then((_) {
+                    // Refresh lists on return in case user started a session from search
+                    if (_userId != null) {
+                      _quizListViewModel.fetchUserQuizzes(_userId!);
+                      fetchRecentActivities(_userId!);
+                    } else {
+                      _quizListViewModel.fetchQuizzes();
+                    }
+                    fetchPublicQuizzes();
+                  });
                 },
               ),
             ),
@@ -262,7 +375,7 @@ class _HomeTab extends StatelessWidget {
               Text(
                 subtitle,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: Theme.of(context).colorScheme.onSurface.withAlpha((0.6 * 255).toInt()),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -273,146 +386,7 @@ class _HomeTab extends StatelessWidget {
     );
   }
 
-  // NEW: Public Quizzes Section
-  Widget _buildPublicQuizzesSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '🌐 Public Quizzes',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pushNamed(context, '/quiz-list');
-              },
-              child: const Text('View All'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        FutureBuilder(
-          future: _loadPublicQuizzes(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
-            }
-
-            if (snapshot.hasError) {
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Error loading public quizzes',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
-            final quizzes = snapshot.data;
-            if (quizzes == null || quizzes.isEmpty) {
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.public_off,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'No public quizzes available',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Check back later for public quizzes!',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
-            // Show first 5 public quizzes
-            final displayQuizzes = quizzes.take(5).toList();
-            return Column(
-              children: displayQuizzes.map((quiz) {
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.1),
-                      child: Icon(
-                        Icons.public,
-                        color: Theme.of(context).colorScheme.secondary,
-                      ),
-                    ),
-                    title: Text(quiz.title),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${quiz.questionCount} questions${quiz.category != null ? ' • ${quiz.category}' : ''}',
-                        ),
-                        if (quiz.tags.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          QuizTagsDisplay(
-                            tags: quiz.tags,
-                            maxTags: 2,
-                            compact: true,
-                          ),
-                        ],
-                      ],
-                    ),
-                    isThreeLine: quiz.tags.isNotEmpty,
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () {
-                      Navigator.pushNamed(
-                        context,
-                        '/quiz-session',
-                        arguments: quiz.id,
-                      );
-                    },
-                  ),
-                );
-              }).toList(),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  // UPDATED: My Quizzes Section (only user's quizzes)
   Widget _buildMyQuizzesSection(BuildContext context) {
-    final authService = Provider.of<AuthService>(context, listen: false);
-    final userId = authService.currentUser?.id;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -420,452 +394,311 @@ class _HomeTab extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              '📚 My Quizzes',
+              'My Quizzes',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
             TextButton(
               onPressed: () {
-                Navigator.pushNamed(context, '/quiz-list');
+                Navigator.pushNamed(context, '/quiz-list').then((_) {
+                  if (_userId != null) {
+                    _quizListViewModel.fetchUserQuizzes(_userId!);
+                    fetchRecentActivities(_userId!);
+                  } else {
+                    _quizListViewModel.fetchQuizzes();
+                  }
+                  fetchPublicQuizzes();
+                });
               },
               child: const Text('View All'),
             ),
           ],
         ),
         const SizedBox(height: 16),
-        FutureBuilder(
-          future: _loadUserQuizzes(userId),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
-            }
-
-            if (snapshot.hasError) {
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Error loading your quizzes',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
-            final quizzes = snapshot.data;
-            if (userId == null) {
-              // Not logged in
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.login,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Login to see your quizzes',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Create your own quizzes and track your progress!',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () {
-                          Navigator.pushNamed(context, '/login');
-                        },
-                        child: const Text('Login'),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-            
-            if (quizzes == null || quizzes.isEmpty) {
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.quiz_outlined,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'No quizzes yet',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Create your first quiz!',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () {
-                          Navigator.pushNamed(context, '/create-quiz');
-                        },
-                        child: const Text('Create Quiz'),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
-            // Show first 5 user's quizzes
-            final displayQuizzes = quizzes.take(5).toList();
-            return Column(
-              children: displayQuizzes.map((quiz) {
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-                      child: Icon(
-                        Icons.quiz,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                    title: Row(
-                      children: [
-                        Expanded(child: Text(quiz.title)),
-                        const SizedBox(width: 8),
-                        QuizPrivacyBadge(isPublic: quiz.isPublic, compact: true),
-                      ],
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${quiz.questionCount} questions${quiz.category != null ? ' • ${quiz.category}' : ''}',
-                        ),
-                        if (quiz.tags.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          QuizTagsDisplay(
-                            tags: quiz.tags,
-                            maxTags: 2,
-                            compact: true,
-                          ),
-                        ],
-                      ],
-                    ),
-                    isThreeLine: quiz.tags.isNotEmpty,
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () {
-                      Navigator.pushNamed(
-                        context,
-                        '/quiz-session',
-                        arguments: quiz.id,
-                      );
-                    },
-                  ),
-                );
-              }).toList(),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  // NEW: Load only public quizzes
-  Future<List> _loadPublicQuizzes() async {
-    final repository = QuizRepositoryImpl();
-    
-    try {
-      final publicQuizzes = await repository.getPublicQuizzes();
-      publicQuizzes.sort((a, b) => b.importedAt.compareTo(a.importedAt));
-      return publicQuizzes;
-    } catch (e) {
-      if (kDebugMode) {
-        print('Error loading public quizzes: $e');
-      }
-      rethrow;
-    }
-  }
-
-  // NEW: Load only user's quizzes
-  Future<List> _loadUserQuizzes(String? userId) async {
-    if (userId == null) return [];
-    
-    final repository = QuizRepositoryImpl();
-    
-    try {
-      final userQuizzes = await repository.getUserQuizzes(userId);
-      userQuizzes.sort((a, b) => b.importedAt.compareTo(a.importedAt));
-      return userQuizzes;
-    } catch (e) {
-      if (kDebugMode) {
-        print('Error loading user quizzes: $e');
-      }
-      rethrow;
-    }
-  }
-
-  Widget _buildRecentActivity(BuildContext context) {
-    final authService = Provider.of<AuthService>(context, listen: false);
-    final userId = authService.currentUser?.id;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '🕐 Recent Activity',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (userId == null)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: Icon(
-                      Icons.history,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    title: const Text('Login to see your activity'),
-                    subtitle: const Text('Your quiz history will appear here'),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else
-          FutureBuilder(
-            future: _loadRecentSessions(userId),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(
-                  child: CircularProgressIndicator(),
-                );
+        ChangeNotifierProvider.value(
+          value: _quizListViewModel,
+          child: Consumer<QuizListViewModel>(
+            builder: (context, viewModel, child) {
+              if (viewModel.isLoading) {
+                return const Center(child: CircularProgressIndicator());
               }
-
-              if (snapshot.hasError) {
+              if (viewModel.quizzes.isEmpty) {
                 return Card(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(
                       children: [
                         Icon(
-                          Icons.error_outline,
+                          Icons.quiz_outlined,
                           size: 48,
-                          color: Theme.of(context).colorScheme.error,
+                          color: Theme.of(context).colorScheme.onSurface.withAlpha((0.4 * 255).toInt()),
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Error loading activity',
+                          'No quizzes yet',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
-                      ],
-                    ),
-                  ),
-                );
-              }
-
-              final sessions = snapshot.data;
-              if (sessions == null || sessions.isEmpty) {
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        ListTile(
-                          leading: Icon(
-                            Icons.history,
-                            color: Theme.of(context).colorScheme.primary,
+                        const SizedBox(height: 8),
+                        Text(
+                          'Create your first quiz to get started!',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withAlpha((0.6 * 255).toInt()),
                           ),
-                          title: const Text('No recent activity'),
-                          subtitle: const Text('Take a quiz to get started!'),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () {
+                            Navigator.pushNamed(context, '/create-quiz').then((_) {
+                              if (_userId != null) {
+                                _quizListViewModel.fetchUserQuizzes(_userId!);
+                                fetchRecentActivities(_userId!);
+                              } else {
+                                _quizListViewModel.fetchQuizzes();
+                              }
+                              fetchPublicQuizzes();
+                            });
+                          },
+                          child: const Text('Create Quiz'),
                         ),
                       ],
                     ),
                   ),
                 );
               }
-
-              // Show last 5 sessions
-              final displaySessions = sessions.take(5).toList();
+              final displayQuizzes = viewModel.quizzes.take(3).toList();
               return Column(
-                children: displaySessions.map((session) {
-                  final quizTitle = session['quizTitle'] ?? 'Unknown Quiz';
-                  final score = session['score'] as int?;
-                  final totalQuestions = session['totalQuestions'] as int?;
-                  final startedAt = DateTime.parse(session['startedAt'] as String);
-                  final isCompleted = session['completedAt'] != null;
-                  final sessionId = session['sessionId'] as int?;
-                  
-                  // NEW: Get progress info for in-progress sessions
-                  final currentIndex = session['currentQuestionIndex'] as int? ?? 0;
-                  final answeredCount = session['answeredCount'] as int? ?? 0;
-                  final progressPercentage = totalQuestions != null && totalQuestions > 0
-                      ? ((currentIndex / totalQuestions) * 100).round()
-                      : 0;
-
+                children: displayQuizzes.map((quiz) {
                   return Card(
                     margin: const EdgeInsets.only(bottom: 8),
-                    child: Column(
-                      children: [
-                        ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: isCompleted
-                                ? Theme.of(context).colorScheme.tertiary.withValues(alpha: 0.1)
-                                : Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-                            child: Icon(
-                              isCompleted ? Icons.check_circle : Icons.play_circle_outline,
-                              color: isCompleted
-                                  ? Theme.of(context).colorScheme.tertiary
-                                  : Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
-                          title: Text(quizTitle),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isCompleted && score != null && totalQuestions != null
-                                    ? 'Score: $score/$totalQuestions • ${_formatDate(startedAt)}'
-                                    : 'In Progress • ${_formatDate(startedAt)}',
-                              ),
-                              // NEW: Show progress for incomplete sessions
-                              if (!isCompleted && totalQuestions != null) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  '$answeredCount/$totalQuestions answered • $progressPercentage% complete',
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Theme.of(context).colorScheme.primary,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          isThreeLine: !isCompleted,
-                          trailing: !isCompleted
-                              ? ElevatedButton.icon(
-                                  onPressed: () {
-                                    // UPDATED: Navigate with sessionId to resume properly
-                                    Navigator.pushNamed(
-                                      context,
-                                      '/quiz-session',
-                                      arguments: {
-                                        'quizId': session['quizId'],
-                                        'sessionId': sessionId,
-                                      },
-                                    );
-                                  },
-                                  icon: const Icon(Icons.play_arrow, size: 16),
-                                  label: const Text('Resume'),
-                                  style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 4,
-                                    ),
-                                  ),
-                                )
-                              : null,
-                          onTap: isCompleted
-                              ? () {
-                                  // View results/review wrong answers
-                                  if (sessionId != null) {
-                                    Navigator.pushNamed(
-                                      context,
-                                      '/quiz-results',
-                                      arguments: sessionId,
-                                    );
-                                  }
-                                }
-                              : null,
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: Theme.of(context).colorScheme.primary.withAlpha((0.1 * 255).toInt()),
+                        child: Icon(
+                          Icons.quiz,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
-                        // NEW: Progress bar for incomplete sessions
-                        if (!isCompleted && totalQuestions != null && totalQuestions > 0)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                            child: LinearProgressIndicator(
-                              value: currentIndex / totalQuestions,
-                              backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                          ),
-                      ],
+                      ),
+                      title: Text(quiz.title),
+                      subtitle: Text('${quiz.questionCount} questions'),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () {
+                        Navigator.pushNamed(
+                          context,
+                          '/quiz-session',
+                          arguments: quiz.id,
+                        ).then((_) {
+                          if (_userId != null) {
+                            _quizListViewModel.fetchUserQuizzes(_userId!);
+                          } else {
+                            _quizListViewModel.fetchQuizzes();
+                          }
+                          if (_userId != null) {
+                            fetchRecentActivities(_userId!);
+                          }
+                        });
+                      },
                     ),
                   );
                 }).toList(),
               );
             },
           ),
+        ),
       ],
     );
   }
 
-  Future<List<Map<String, dynamic>>> _loadRecentSessions(String userId) async {
-    final repository = QuizRepositoryImpl();
-    
-    try {
-      return await repository.getRecentQuizSessionsWithDetails(userId, limit: 5);
-    } catch (e) {
-      if (kDebugMode) {
-        print('Error loading recent sessions: $e');
-      }
-      rethrow;
+  Widget _buildRecentActivity(BuildContext context) {
+    if (_activityLoading) {
+      return const Center(child: CircularProgressIndicator());
     }
+    if (_activityError != null) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(_activityError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ),
+      );
+    }
+    if (_recentActivities.isEmpty) {
+      return Card(
+          child: Padding(
+          padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+              Icon(Icons.history, size: 40, color: Theme.of(context).colorScheme.onSurface.withAlpha((0.4 * 255).toInt())),
+              const SizedBox(height: 16),
+              const Text('No recent activity', style: TextStyle(fontSize: 16)),
+              const SizedBox(height: 8),
+              Text('Your quiz history will appear here', style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withAlpha((0.6 * 255).toInt()),
+              ), textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+                      );
+                    }
+    // Sắp xếp luôn theo lastUpdatedAt mới nhất trước
+    final sortedActivities = _recentActivities.toList();
+    sortedActivities.sort((a, b) => ((b['lastUpdatedAt'] ?? '') as String).compareTo((a['lastUpdatedAt'] ?? '') as String));
+                    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+        Text('Recent Activity', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 16),
+        ...sortedActivities.take(5).map((activity) {
+          final isCompleted = activity['isCompleted'] == true || activity['isCompleted'] == 1;
+          final answeredCount = activity['answeredQuestionsCount'] as int? ?? 
+                                (activity['userAnswers'] != null && activity['userAnswers'].toString() != '{}' 
+                                  ? 1 : 0); // Fallback: at least 1 if has answers
+          final totalQuestions = activity['totalQuestions'] as int? ?? 0;
+          final percent = activity['progressPercentage'] as int? ?? 
+                         (totalQuestions > 0 ? ((answeredCount / totalQuestions) * 100).round() : 0);
+          final score = activity['score'];
+          final quizTitle = activity['quizTitle'] ?? 'Untitled Quiz';
+          final updatedAt = activity['lastUpdatedAt'] ?? activity['startedAt'] ?? '';
+          // Ensure to extract quizId and sessionId correctly
+          final quizId = activity['quizId'] ?? activity['quiz_id'];
+          final sessionId = activity['sessionId'] ?? activity['id'];
+          
+          // Build subtitle with progress info
+          String sub = '';
+          Widget trailingIcon;
+          if (isCompleted) {
+            // Completed: Show score and completion status
+            sub = 'Completed';
+            if (score != null) {
+              sub += ' • Score: $score/${totalQuestions > 0 ? totalQuestions : '?'}';
+            }
+            sub += ' • $answeredCount/$totalQuestions questions ($percent%)';
+            trailingIcon = const Icon(Icons.check_circle, color: Colors.green);
+          } else {
+            // In progress: Show current progress
+            sub = 'In progress • $answeredCount/$totalQuestions questions ($percent%)';
+            trailingIcon = Icon(Icons.timelapse, color: Theme.of(context).colorScheme.secondary);
+          }
+          
+          // Add time info
+          if (updatedAt.toString().isNotEmpty) {
+            try {
+              final dateTimeStr = updatedAt.toString();
+              if (dateTimeStr.contains('T')) {
+                sub += '\n${dateTimeStr.substring(0, 19).replaceFirst("T", " ")}';
+              } else {
+                sub += '\n$dateTimeStr';
+              }
+            } catch (e) {
+              // Ignore date parsing errors
+            }
+          }
+          return Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+                          leading: CircleAvatar(
+                backgroundColor: isCompleted
+                  ? Colors.green.withAlpha((0.15 * 255).toInt())
+                  : Theme.of(context).colorScheme.secondary.withAlpha((0.12 * 255).toInt()),
+                child: isCompleted
+                  ? const Icon(Icons.check, color: Colors.green)
+                  : const Icon(Icons.timelapse, color: Colors.orangeAccent),
+                          ),
+              title: Text(quizTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(sub),
+              trailing: trailingIcon,
+              onTap: () {
+                if (quizId != null && sessionId != null) {
+                  Navigator.pushNamed(
+                    context,
+                    '/quiz-session',
+                    arguments: {
+                      'quizId': quizId,
+                      'sessionId': sessionId,
+                    },
+                  ).then((_) => fetchRecentActivities(_userId!));
+                } else if (quizId != null) {
+                  // Fallback: only quizId
+                  Navigator.pushNamed(
+                    context,
+                    '/quiz-session',
+                    arguments: {
+                      'quizId': quizId,
+                  },
+                  ).then((_) => fetchRecentActivities(_userId!));
+                }
+              },
+            ),
+          );
+        })
+      ],
+    );
   }
 
-  String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    final difference = now.difference(date);
-
-    if (difference.inDays == 0) {
-      if (difference.inHours == 0) {
-        if (difference.inMinutes == 0) {
-          return 'Just now';
-        }
-        return '${difference.inMinutes}m ago';
-      }
-      return '${difference.inHours}h ago';
-    } else if (difference.inDays < 7) {
-      return '${difference.inDays}d ago';
-    } else {
-      return '${date.day}/${date.month}/${date.year}';
-    }
+  Widget _buildPublicQuizzesSection(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+              'Public Quizzes',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/quiz-list', arguments: {'public': true}).then((_) => fetchPublicQuizzes());
+              },
+              child: const Text('View All'),
+                ),
+              ],
+            ),
+        const SizedBox(height: 16),
+        if (_publicLoading)
+          const Center(child: CircularProgressIndicator()),
+        if (_publicError != null)
+          Text(_publicError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        if (!_publicLoading && _publicError == null)
+          if (_publicQuizzes.isEmpty)
+            const Text('No public quizzes available'),
+        if (_publicQuizzes.isNotEmpty)
+          Column(
+            children: _publicQuizzes.take(3).map((quiz) {
+              return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: Theme.of(context).colorScheme.secondary.withAlpha((0.1 * 255).toInt()),
+                    child: Icon(
+                      Icons.public,
+                      color: Theme.of(context).colorScheme.secondary,
+                    ),
+                  ),
+                  title: Text(quiz.title),
+                  subtitle: Text('${quiz.questionCount} questions'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () {
+                    Navigator.pushNamed(context, '/quiz-session', arguments: quiz.id).then((_) {
+                      fetchPublicQuizzes();
+                      if (_userId != null) {
+                        fetchRecentActivities(_userId!);
+                      }
+                    });
+                  },
+            ),
+              );
+            }).toList(),
+      ),
+      ],
+    );
   }
 }
 
-/// Settings Tab
+/// Placeholder tabs for other navigation items
+
 class _SettingsTab extends StatefulWidget {
   const _SettingsTab();
 
@@ -974,31 +807,35 @@ class _SettingsTabState extends State<_SettingsTab> {
 
   /// Build appearance section
   Widget _buildAppearanceSection(BuildContext context, SettingsViewModel viewModel) {
-    return Consumer<ThemeViewModel>(
-      builder: (context, themeViewModel, _) {
-        return _buildSettingsSection(
+    return _buildSettingsSection(
+      context,
+      'Appearance',
+      Icons.palette,
+      [
+        _buildListTile(
           context,
-          'Giao Diện',
-          Icons.palette,
-          [
-            _buildListTile(
-              context,
-              'Theme Mode',
-              Icons.dark_mode,
-              themeViewModel.getThemeModeName(themeViewModel.themeMode),
-              () => _showThemeDialog(context, themeViewModel),
-            ),
-            const SizedBox(height: 8),
-            _buildListTile(
-              context,
-              'Font Size',
-              Icons.text_fields,
-              viewModel.settings.fontSize.displayName,
-              () => _showFontSizeDialog(context, viewModel),
-            ),
-          ],
-        );
-      },
+          'Theme Mode',
+          Icons.dark_mode,
+          _getThemeModeName(viewModel.settings.themeMode),
+          () => _showThemeDialog(context, viewModel),
+        ),
+        const SizedBox(height: 8),
+        _buildSwitchTile(
+          context,
+          'Follow System Theme',
+          Icons.settings_system_daydream,
+          viewModel.settings.followSystemTheme,
+          (value) => viewModel.updateFollowSystemTheme(value),
+        ),
+        const SizedBox(height: 8),
+        _buildListTile(
+          context,
+          'Font Size',
+          Icons.text_fields,
+          viewModel.settings.fontSize.displayName,
+          () => _showFontSizeDialog(context, viewModel),
+        ),
+      ],
     );
   }
 
@@ -1013,7 +850,7 @@ class _SettingsTabState extends State<_SettingsTab> {
           context,
           'Language',
           Icons.translate,
-          viewModel.settings.languageCode == 'en' ? 'English' : 'Tiếng Việt',
+          viewModel.settings.languageCode == 'en' ? 'English' : 'Vietnamese',
           () => _showLanguageDialog(context, viewModel),
         ),
       ],
@@ -1418,20 +1255,22 @@ class _SettingsTabState extends State<_SettingsTab> {
           ),
           TextButton(
             onPressed: () async {
-              if (!mounted) return;
-              Navigator.of(context).pop();
+              final navigator = Navigator.of(context);
+              final logoutContext = context;
+              navigator.pop();
               // Use LogoutViewModel for proper logout
               try {
-                final logoutViewModel = context.read<LogoutViewModel>();
-                await logoutViewModel.performLogout(context);
+                final logoutViewModel = logoutContext.read<LogoutViewModel>();
+                await logoutViewModel.performLogout(logoutContext);
               } catch (e) {
                 // Fallback if Provider is not available
-                print('Logout error: $e');
-                if (!mounted) return;
+                // print('Logout error: $e');
+                if (mounted) {
                 Navigator.of(context).pushNamedAndRemoveUntil(
                   '/login',
                   (route) => false,
                 );
+                }
               }
             },
             child: const Text('Sign Out'),
@@ -1542,46 +1381,46 @@ class _SettingsTabState extends State<_SettingsTab> {
   }
 
   /// Helper to get theme mode display name
+  String _getThemeModeName(String themeMode) {
+    switch (themeMode) {
+      case 'light':
+        return 'Light';
+      case 'dark':
+        return 'Dark';
+      case 'system':
+      default:
+        return 'System';
+    }
+  }
+
   /// Show theme dialog
-  void _showThemeDialog(BuildContext context, ThemeViewModel themeViewModel) {
+  void _showThemeDialog(BuildContext context, SettingsViewModel viewModel) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Chọn Giao Diện'),
+        title: const Text('Select Theme'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            RadioListTile<ThemeMode>(
-              title: const Text('☀️ Sáng'),
-              value: ThemeMode.light,
-              groupValue: themeViewModel.themeMode,
-              onChanged: (value) {
-                if (value != null) {
-                  themeViewModel.setThemeMode(value);
-                  Navigator.of(context).pop();
-                }
+            ListTile(
+              title: const Text('Light'),
+              onTap: () {
+                Navigator.of(context).pop();
+                viewModel.updateThemeMode(ThemeMode.light);
               },
             ),
-            RadioListTile<ThemeMode>(
-              title: const Text('🌙 Tối'),
-              value: ThemeMode.dark,
-              groupValue: themeViewModel.themeMode,
-              onChanged: (value) {
-                if (value != null) {
-                  themeViewModel.setThemeMode(value);
-                  Navigator.of(context).pop();
-                }
+            ListTile(
+              title: const Text('Dark'),
+              onTap: () {
+                Navigator.of(context).pop();
+                viewModel.updateThemeMode(ThemeMode.dark);
               },
             ),
-            RadioListTile<ThemeMode>(
-              title: const Text('⚙️ Theo Hệ Thống'),
-              value: ThemeMode.system,
-              groupValue: themeViewModel.themeMode,
-              onChanged: (value) {
-                if (value != null) {
-                  themeViewModel.setThemeMode(value);
-                  Navigator.of(context).pop();
-                }
+            ListTile(
+              title: const Text('System'),
+              onTap: () {
+                Navigator.of(context).pop();
+                viewModel.updateThemeMode(ThemeMode.system);
               },
             ),
           ],
@@ -1902,12 +1741,13 @@ class _ProfileTabState extends State<_ProfileTab> {
               context,
               'Edit Profile',
               Icons.edit,
-              () async {
-                final result = await Navigator.of(context).pushNamed('/edit-profile');
-                // Refresh profile if edit was successful
-                if (result == true && mounted) {
-                  context.read<ProfileViewModel>().refreshProfile();
-                }
+              () {
+                final profileContext = context;
+                Navigator.pushNamed(profileContext, '/edit-profile').then((_) {
+                  if (mounted) {
+                    profileContext.read<ProfileViewModel>().initializeProfile(); // Reload lại sau khi thực hiện action
+                  }
+                });
               },
             ),
             const SizedBox(height: 8),
@@ -1915,17 +1755,13 @@ class _ProfileTabState extends State<_ProfileTab> {
               context,
               'Change Password',
               Icons.lock,
-              () async {
-                final result = await Navigator.of(context).pushNamed('/change-password');
-                // Show success message if password was changed
-                if (result == true && mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Password changed successfully'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
-                }
+              () {
+                final passwordContext = context;
+                Navigator.pushNamed(passwordContext, '/change-password').then((_) {
+                  if (mounted) {
+                    passwordContext.read<ProfileViewModel>().initializeProfile(); // Reload lại
+                  }
+                });
               },
             ),
           ],
@@ -1977,20 +1813,4 @@ class _ProfileTabState extends State<_ProfileTab> {
     );
   }
 
-  /// Show coming soon dialog for unimplemented features
-  void _showComingSoonDialog(BuildContext context, String feature) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Coming Soon'),
-        content: Text('$feature feature is coming soon!'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
 }

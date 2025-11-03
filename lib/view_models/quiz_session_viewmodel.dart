@@ -5,6 +5,7 @@ import 'package:simple_quiz_app/models/question.dart';
 import 'package:simple_quiz_app/models/quiz_session.dart';
 import 'package:simple_quiz_app/repository/quiz_repository.dart';
 import 'package:simple_quiz_app/repository/quiz_repository_impl.dart';
+import 'package:simple_quiz_app/repository/quiz_repository_supabase.dart';
 
 /// ViewModel for managing quiz session state and operations with auto-save
 class QuizSessionViewModel extends ChangeNotifier {
@@ -21,6 +22,7 @@ class QuizSessionViewModel extends ChangeNotifier {
   Map<int, String> _userAnswers = {}; // Track user answers for each question
   bool _isQuizCompleted = false; // Track if quiz is completed and results should be shown
   QuizSession? _currentSession; // Current quiz session for tracking
+  String? _currentSessionUuid; // Supabase session id (UUID)
   
   // Auto-save timer
   Timer? _autoSaveTimer;
@@ -46,6 +48,7 @@ class QuizSessionViewModel extends ChangeNotifier {
   Map<int, String> get userAnswers => Map.unmodifiable(_userAnswers);
   bool get isQuizCompleted => _isQuizCompleted;
   int? get currentSessionId => _currentSession?.id; // Get current session ID
+  String? get currentSessionUuid => _currentSessionUuid;
   
   /// Get the current question
   Question? get currentQuestion {
@@ -118,6 +121,72 @@ class QuizSessionViewModel extends ChangeNotifier {
       // Start auto-save timer
       _startAutoSave();
       
+    } catch (e) {
+      _setError('Failed to load quiz: ${e.toString()}');
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Initialize the quiz session with Supabase UUIDs
+  Future<void> initializeQuizSupabase(String quizUuid, {String? sessionUuid, bool forceNew = false}) async {
+    _setLoading(true);
+    _clearError();
+    final supaRepo = QuizRepositorySupabase();
+    try {
+      // Fetch quiz details via Supabase
+      _quiz = await supaRepo.getQuizByUuid(quizUuid);
+      if (_quiz == null) {
+        _setError('Quiz not found');
+        return;
+      }
+
+      // Fetch questions via Supabase
+      _questions = await supaRepo.getQuestionsByQuizUuid(quizUuid);
+      if (_questions.isEmpty) {
+        _setError('No questions found for this quiz');
+        return;
+      }
+
+      if (sessionUuid != null) {
+        // Resume from specific Supabase session
+        final m = await supaRepo.fetchSession(sessionUuid);
+        if (m != null) {
+          _currentSessionUuid = sessionUuid;
+          _currentQuestionIndex = (m['current_question_index'] as int?) ?? 0;
+          final answers = (m['user_answers'] as Map?)?.map((k, v) => MapEntry(int.parse(k.toString()), v.toString())) ?? <int, String>{};
+          _userAnswers = Map<int, String>.from(answers);
+          _selectedAnswer = _userAnswers[_currentQuestionIndex];
+          _isQuizCompleted = (m['is_completed'] as bool?) ?? false;
+        }
+      } else if (!forceNew && _userId != null) {
+        // Create or resume active session for this quiz
+        _currentSessionUuid = await supaRepo.createOrResumeSession(
+          quizId: quizUuid,
+          userId: _userId!,
+          totalQuestions: _questions.length,
+        );
+        // Optionally fetch to restore progress
+        final m = await supaRepo.fetchSession(_currentSessionUuid!);
+        if (m != null) {
+          _currentQuestionIndex = (m['current_question_index'] as int?) ?? 0;
+          final answers = (m['user_answers'] as Map?)?.map((k, v) => MapEntry(int.parse(k.toString()), v.toString())) ?? <int, String>{};
+          _userAnswers = Map<int, String>.from(answers);
+          _selectedAnswer = _userAnswers[_currentQuestionIndex];
+          _isQuizCompleted = (m['is_completed'] as bool?) ?? false;
+        }
+      } else {
+        // Force new session
+        if (_userId != null) {
+          _currentSessionUuid = await supaRepo.createOrResumeSession(
+            quizId: quizUuid,
+            userId: _userId!,
+            totalQuestions: _questions.length,
+          );
+        }
+      }
+
+      _startAutoSave();
     } catch (e) {
       _setError('Failed to load quiz: ${e.toString()}');
     } finally {
@@ -219,15 +288,24 @@ class QuizSessionViewModel extends ChangeNotifier {
   
   /// Save current progress to database
   Future<void> _saveCurrentProgress() async {
-    if (_currentSession == null || _quiz == null || _isSaving) return;
+    if (_quiz == null || _isSaving) return;
     
     _isSaving = true;
     try {
-      await _repository.updateQuizSessionProgress(
-        _currentSession!.id!,
-        _currentQuestionIndex,
-        _userAnswers,
-      );
+      if (_currentSessionUuid != null) {
+        final supaRepo = QuizRepositorySupabase();
+        await supaRepo.updateSessionProgress(
+          sessionId: _currentSessionUuid!,
+          currentQuestionIndex: _currentQuestionIndex,
+          userAnswers: _userAnswers,
+        );
+      } else if (_currentSession != null) {
+        await _repository.updateQuizSessionProgress(
+          _currentSession!.id!,
+          _currentQuestionIndex,
+          _userAnswers,
+        );
+      }
       
       if (kDebugMode) {
         print('💾 Progress saved: Q${_currentQuestionIndex + 1}/${_questions.length}, ${_userAnswers.length} answered');
@@ -289,18 +367,29 @@ class QuizSessionViewModel extends ChangeNotifier {
   
   /// Update the quiz session with completion data
   Future<void> _updateQuizSessionCompletion() async {
-    if (_currentSession == null || _quiz == null) return;
+    if (_quiz == null) return;
     
     try {
-      final updatedSession = _currentSession!.copyWith(
-        completedAt: DateTime.now(),
-        score: calculateScore(),
-        totalQuestions: _questions.length,
-        currentQuestionIndex: _currentQuestionIndex,
-        userAnswers: _userAnswers,
-        lastUpdatedAt: DateTime.now(),
-      );
-      await _repository.saveQuizSession(updatedSession);
+      if (_currentSessionUuid != null) {
+        final supaRepo = QuizRepositorySupabase();
+        await supaRepo.updateSessionProgress(
+          sessionId: _currentSessionUuid!,
+          currentQuestionIndex: _currentQuestionIndex,
+          userAnswers: _userAnswers,
+          score: calculateScore(),
+          complete: true,
+        );
+      } else if (_currentSession != null) {
+        final updatedSession = _currentSession!.copyWith(
+          completedAt: DateTime.now(),
+          score: calculateScore(),
+          totalQuestions: _questions.length,
+          currentQuestionIndex: _currentQuestionIndex,
+          userAnswers: _userAnswers,
+          lastUpdatedAt: DateTime.now(),
+        );
+        await _repository.saveQuizSession(updatedSession);
+      }
       
       if (kDebugMode) {
         print('✅ Quiz completed: Score ${calculateScore()}/${_questions.length}');
@@ -412,4 +501,9 @@ class QuizSessionViewModel extends ChangeNotifier {
   
   /// Get count of correct answers
   int get correctAnswersCount => calculateScore();
+
+  /// Set error message from external caller (UI, etc)
+  void setError(String message) {
+    _setError(message);
+  }
 }

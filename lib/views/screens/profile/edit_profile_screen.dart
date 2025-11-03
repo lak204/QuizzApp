@@ -67,13 +67,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async {
-        if (_hasChanges && !_isLoading) {
+    return PopScope(
+      canPop: !_hasChanges || !_isLoading,
+      onPopInvoked: (didPop) async {
+        if (!didPop && _hasChanges && !_isLoading) {
           final shouldPop = await _showDiscardChangesDialog();
-          return shouldPop ?? false;
+          if (shouldPop == true && mounted) {
+            final navigator = Navigator.of(context);
+            navigator.pop(false);
+          }
         }
-        return true;
       },
       child: Scaffold(
         appBar: AppBar(
@@ -83,13 +86,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             icon: const Icon(Icons.arrow_back),
             color: Theme.of(context).colorScheme.onPrimaryContainer,
             onPressed: () async {
+              final navigator = Navigator.of(context);
               if (_hasChanges && !_isLoading) {
                 final shouldPop = await _showDiscardChangesDialog();
                 if (shouldPop == true && mounted) {
-                  Navigator.of(context).pop(false);
+                  navigator.pop(false);
                 }
               } else {
-                Navigator.of(context).pop(false);
+                navigator.pop(false);
               }
             },
             tooltip: 'Back',
@@ -128,7 +132,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   /// Build info card explaining the form
   Widget _buildInfoCard(BuildContext context) {
     return Card(
-      color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
+      color: Theme.of(context).colorScheme.primaryContainer.withAlpha(76),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -222,7 +226,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
         helperText: 'Email cannot be changed',
         filled: true,
-        fillColor: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(76),
       ),
       enabled: false,
       readOnly: true,

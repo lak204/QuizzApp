@@ -62,7 +62,7 @@ class QuizSeedService {
     );
 
     final questions = [
-      Question(
+      const Question(
         questionText: 'Thủ đô của Việt Nam là gì?',
         optionA: 'Hà Nội',
         optionB: 'Thành phố Hồ Chí Minh',
@@ -70,7 +70,7 @@ class QuizSeedService {
         optionD: 'Huế',
         correctAnswer: 'A',
       ),
-      Question(
+      const Question(
         questionText: 'Có bao nhiêu châu lục trên Trái Đất?',
         optionA: '5',
         optionB: '6',
@@ -78,7 +78,7 @@ class QuizSeedService {
         optionD: '8',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'Màu sắc nào không có trong cờ Việt Nam?',
         optionA: 'Đỏ',
         optionB: 'Vàng',
@@ -86,7 +86,7 @@ class QuizSeedService {
         optionD: 'Trắng',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'Đại dương lớn nhất thế giới là gì?',
         optionA: 'Đại Tây Dương',
         optionB: 'Ấn Độ Dương',
@@ -94,7 +94,7 @@ class QuizSeedService {
         optionD: 'Bắc Băng Dương',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'Ngày Quốc khánh Việt Nam là ngày nào?',
         optionA: '30/4',
         optionB: '2/9',
@@ -102,7 +102,7 @@ class QuizSeedService {
         optionD: '19/5',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Hành tinh nào gần Mặt Trời nhất?',
         optionA: 'Sao Kim',
         optionB: 'Sao Thủy',
@@ -110,7 +110,7 @@ class QuizSeedService {
         optionD: 'Sao Hỏa',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Nước nào có dân số đông nhất thế giới (2024)?',
         optionA: 'Trung Quốc',
         optionB: 'Ấn Độ',
@@ -118,7 +118,7 @@ class QuizSeedService {
         optionD: 'Indonesia',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Olympic 2024 được tổ chức tại đâu?',
         optionA: 'Tokyo, Nhật Bản',
         optionB: 'Paris, Pháp',
@@ -126,7 +126,7 @@ class QuizSeedService {
         optionD: 'Los Angeles, Mỹ',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Loài động vật nào là biểu tượng của WWF?',
         optionA: 'Hổ',
         optionB: 'Gấu trúc',
@@ -134,7 +134,7 @@ class QuizSeedService {
         optionD: 'Tê giác',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Đơn vị tiền tệ của Nhật Bản là gì?',
         optionA: 'Won',
         optionB: 'Yuan',
@@ -161,7 +161,7 @@ class QuizSeedService {
     );
 
     final questions = [
-      Question(
+      const Question(
         questionText: 'AI là viết tắt của từ gì?',
         optionA: 'Automated Intelligence',
         optionB: 'Artificial Intelligence',
@@ -169,7 +169,7 @@ class QuizSeedService {
         optionD: 'Analog Interface',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Người sáng lập Apple là ai?',
         optionA: 'Bill Gates',
         optionB: 'Elon Musk',
@@ -177,7 +177,7 @@ class QuizSeedService {
         optionD: 'Mark Zuckerberg',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'DNA có nghĩa là gì?',
         optionA: 'Digital Network Access',
         optionB: 'Deoxyribonucleic Acid',
@@ -185,7 +185,7 @@ class QuizSeedService {
         optionD: 'Data Network Analysis',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Ngôn ngữ lập trình nào được sử dụng nhiều nhất cho phát triển web?',
         optionA: 'Python',
         optionB: 'Java',
@@ -193,7 +193,7 @@ class QuizSeedService {
         optionD: 'C++',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'Tốc độ ánh sáng trong chân không là bao nhiêu?',
         optionA: '299,792 km/s',
         optionB: '199,792 km/s',
@@ -201,7 +201,7 @@ class QuizSeedService {
         optionD: '99,792 km/s',
         correctAnswer: 'A',
       ),
-      Question(
+      const Question(
         questionText: 'Google được thành lập năm nào?',
         optionA: '1996',
         optionB: '1998',
@@ -209,7 +209,7 @@ class QuizSeedService {
         optionD: '2002',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Hệ điều hành Android được phát triển bởi công ty nào?',
         optionA: 'Apple',
         optionB: 'Microsoft',
@@ -217,7 +217,7 @@ class QuizSeedService {
         optionD: 'Samsung',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'Công thức hóa học của nước là gì?',
         optionA: 'H2O',
         optionB: 'CO2',
@@ -225,7 +225,7 @@ class QuizSeedService {
         optionD: 'H2O2',
         correctAnswer: 'A',
       ),
-      Question(
+      const Question(
         questionText: 'CPU là viết tắt của từ gì?',
         optionA: 'Computer Processing Unit',
         optionB: 'Central Processing Unit',
@@ -233,7 +233,7 @@ class QuizSeedService {
         optionD: 'Central Program Unit',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Tesla được thành lập bởi ai?',
         optionA: 'Elon Musk (người sáng lập)',
         optionB: 'Elon Musk (đầu tư và lãnh đạo)',
@@ -260,7 +260,7 @@ class QuizSeedService {
     );
 
     final questions = [
-      Question(
+      const Question(
         questionText: 'Chiến tranh thế giới thứ 2 kết thúc năm nào?',
         optionA: '1943',
         optionB: '1944',
@@ -268,7 +268,7 @@ class QuizSeedService {
         optionD: '1946',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'Kim tự tháp Giza nằm ở đâu?',
         optionA: 'Ai Cập',
         optionB: 'Mexico',
@@ -276,7 +276,7 @@ class QuizSeedService {
         optionD: 'Ấn Độ',
         correctAnswer: 'A',
       ),
-      Question(
+      const Question(
         questionText: 'Họa sĩ vẽ bức "Mona Lisa" là ai?',
         optionA: 'Van Gogh',
         optionB: 'Picasso',
@@ -284,7 +284,7 @@ class QuizSeedService {
         optionD: 'Michelangelo',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'Bức tường Vạn Lý Trường Thành ở nước nào?',
         optionA: 'Nhật Bản',
         optionB: 'Trung Quốc',
@@ -292,7 +292,7 @@ class QuizSeedService {
         optionD: 'Mông Cổ',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Cuộc Cách mạng Tháng Tám ở Việt Nam diễn ra năm nào?',
         optionA: '1944',
         optionB: '1945',
@@ -300,7 +300,7 @@ class QuizSeedService {
         optionD: '1954',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Shakespeare là người nước nào?',
         optionA: 'Pháp',
         optionB: 'Đức',
@@ -308,7 +308,7 @@ class QuizSeedService {
         optionD: 'Ý',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'Người đầu tiên đặt chân lên Mặt Trăng là ai?',
         optionA: 'Yuri Gagarin',
         optionB: 'Neil Armstrong',
@@ -316,7 +316,7 @@ class QuizSeedService {
         optionD: 'John Glenn',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Đế chế La Mã sụp đổ vào thế kỷ nào?',
         optionA: 'Thế kỷ 3',
         optionB: 'Thế kỷ 4',
@@ -343,7 +343,7 @@ class QuizSeedService {
     );
 
     final questions = [
-      Question(
+      const Question(
         questionText: 'Quốc gia nào có diện tích lớn nhất thế giới?',
         optionA: 'Canada',
         optionB: 'Trung Quốc',
@@ -351,7 +351,7 @@ class QuizSeedService {
         optionD: 'Nga',
         correctAnswer: 'D',
       ),
-      Question(
+      const Question(
         questionText: 'Núi cao nhất thế giới là gì?',
         optionA: 'K2',
         optionB: 'Mount Everest',
@@ -359,7 +359,7 @@ class QuizSeedService {
         optionD: 'Mont Blanc',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Sông dài nhất thế giới là gì?',
         optionA: 'Sông Nile',
         optionB: 'Sông Amazon',
@@ -367,7 +367,7 @@ class QuizSeedService {
         optionD: 'Sông Mississippi',
         correctAnswer: 'A',
       ),
-      Question(
+      const Question(
         questionText: 'Quốc gia nào có nhiều đảo nhất?',
         optionA: 'Indonesia',
         optionB: 'Philippines',
@@ -375,7 +375,7 @@ class QuizSeedService {
         optionD: 'Nhật Bản',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'Sa mạc lớn nhất thế giới là gì?',
         optionA: 'Sa mạc Sahara',
         optionB: 'Sa mạc Gobi',
@@ -383,7 +383,7 @@ class QuizSeedService {
         optionD: 'Sa mạc Antarctica',
         correctAnswer: 'D',
       ),
-      Question(
+      const Question(
         questionText: 'Thủ đô của Australia là gì?',
         optionA: 'Sydney',
         optionB: 'Melbourne',
@@ -391,7 +391,7 @@ class QuizSeedService {
         optionD: 'Brisbane',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'Biển nào mặn nhất thế giới?',
         optionA: 'Biển Đen',
         optionB: 'Biển Chết',
@@ -399,7 +399,7 @@ class QuizSeedService {
         optionD: 'Biển Baltic',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Quốc gia nào được gọi là "Xứ sở Hoa Anh Đào"?',
         optionA: 'Trung Quốc',
         optionB: 'Hàn Quốc',
@@ -426,7 +426,7 @@ class QuizSeedService {
     );
 
     final questions = [
-      Question(
+      const Question(
         questionText: 'World Cup 2022 được tổ chức tại đâu?',
         optionA: 'Russia',
         optionB: 'Qatar',
@@ -434,7 +434,7 @@ class QuizSeedService {
         optionD: 'Đức',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Có bao nhiêu cầu thủ trong một đội bóng đá?',
         optionA: '10',
         optionB: '11',
@@ -442,7 +442,7 @@ class QuizSeedService {
         optionD: '13',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'Oscar là giải thưởng của lĩnh vực nào?',
         optionA: 'Âm nhạc',
         optionB: 'Văn học',
@@ -450,7 +450,7 @@ class QuizSeedService {
         optionD: 'Thể thao',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'Lionel Messi đến từ quốc gia nào?',
         optionA: 'Brazil',
         optionB: 'Argentina',
@@ -458,7 +458,7 @@ class QuizSeedService {
         optionD: 'Tây Ban Nha',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'NBA là giải đấu của môn thể thao nào?',
         optionA: 'Bóng rổ',
         optionB: 'Bóng đá',
@@ -466,7 +466,7 @@ class QuizSeedService {
         optionD: 'Khúc côn cầu',
         correctAnswer: 'A',
       ),
-      Question(
+      const Question(
         questionText: 'Phim "Titanic" ra mắt năm nào?',
         optionA: '1995',
         optionB: '1996',
@@ -474,7 +474,7 @@ class QuizSeedService {
         optionD: '1998',
         correctAnswer: 'C',
       ),
-      Question(
+      const Question(
         questionText: 'Usain Bolt là vận động viên của môn thể thao nào?',
         optionA: 'Bơi lội',
         optionB: 'Điền kinh',
@@ -482,7 +482,7 @@ class QuizSeedService {
         optionD: 'Boxing',
         correctAnswer: 'B',
       ),
-      Question(
+      const Question(
         questionText: 'BTS là nhóm nhạc đến từ quốc gia nào?',
         optionA: 'Nhật Bản',
         optionB: 'Trung Quốc',

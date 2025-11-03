@@ -12,6 +12,46 @@ class QuizSessionScreen extends StatefulWidget {
 }
 
 class _QuizSessionScreenState extends State<QuizSessionScreen> {
+  bool _hasInitialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hasInitialized) return;
+    _hasInitialized = true;
+    final args = ModalRoute.of(context)?.settings.arguments;
+    int? quizId;
+    int? sessionId;
+    String? quizUuid;
+    String? sessionUuid;
+    bool forceNew = false;
+    if (args is Map) {
+      if (args['quizId'] is int) {
+        quizId = args['quizId'];
+      } else if (args['quizId'] is String) {
+        quizUuid = args['quizId'];
+      }
+      if (args['sessionId'] is int) {
+        sessionId = args['sessionId'];
+      } else if (args['sessionId'] is String) {
+        sessionUuid = args['sessionId'];
+      }
+      forceNew = args['forceNew'] as bool? ?? false;
+    } else if (args is int) {
+      quizId = args;
+    }
+    final viewModel = Provider.of<QuizSessionViewModel>(context, listen: false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (quizUuid != null) {
+        viewModel.initializeQuizSupabase(quizUuid, sessionUuid: sessionUuid, forceNew: forceNew);
+      } else if (quizId != null) {
+        viewModel.initializeQuiz(quizId, sessionId: sessionId, forceNew: forceNew);
+      } else {
+        viewModel.setError('Invalid quiz/session data.');
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(

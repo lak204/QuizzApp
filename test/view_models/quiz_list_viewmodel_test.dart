@@ -68,6 +68,13 @@ class MockQuizRepository implements QuizRepository {
   }
 
   @override
+  Future<void> updateQuizWithQuestions(Quiz quiz, List<Question> questions) async {
+    if (_shouldThrowError) throw Exception(_errorMessage);
+    await updateQuiz(quiz);
+    // This mock doesn't persist questions; no further action needed.
+  }
+
+  @override
   Future<int> getQuizCount() async {
     if (_shouldThrowError) throw Exception(_errorMessage);
     return _quizzes.length;
@@ -135,6 +142,12 @@ class MockQuizRepository implements QuizRepository {
   @override
   Future<void> deleteQuizSession(int sessionId) async {
     if (_shouldThrowError) throw Exception(_errorMessage);
+  }
+
+  @override
+  Future<List<Quiz>> searchQuizzes(String keyword) async {
+    final lower = keyword.toLowerCase();
+    return _quizzes.where((q) => q.title.toLowerCase().contains(lower)).toList();
   }
 }
 

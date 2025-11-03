@@ -26,7 +26,7 @@ void main() {
       );
       
       testQuestions = [
-        Question(
+        const Question(
           id: 1,
           quizId: 1,
           questionText: 'What is 2 + 2?',
@@ -36,7 +36,7 @@ void main() {
           optionD: '6',
           correctAnswer: 'B',
         ),
-        Question(
+        const Question(
           id: 2,
           quizId: 1,
           questionText: 'What is the capital of France?',
@@ -46,7 +46,7 @@ void main() {
           optionD: 'Madrid',
           correctAnswer: 'C',
         ),
-        Question(
+        const Question(
           id: 3,
           quizId: 1,
           questionText: 'What color is the sky?',
@@ -324,7 +324,7 @@ void main() {
         questionCount: 1,
       );
       
-      final singleQuestion = Question(
+      const singleQuestion = Question(
         id: 2,
         quizId: 2,
         questionText: 'What is 1 + 1?',

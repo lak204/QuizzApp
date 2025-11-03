@@ -310,7 +310,7 @@ void main() {
 
       test('should handle AuthException', () async {
         authService.setAuthException(
-          AuthException('User already registered'),
+          const AuthException('User already registered'),
         );
 
         final result = await authService.registerUser(
@@ -394,7 +394,7 @@ void main() {
 
       test('should handle AuthException during sign in', () async {
         authService.setAuthException(
-          AuthException('Invalid login credentials'),
+          const AuthException('Invalid login credentials'),
         );
 
         final result = await authService.signInUser(
@@ -480,7 +480,7 @@ void main() {
 
       test('should handle password reset AuthException', () async {
         authService.setAuthException(
-          AuthException('Email rate limit exceeded'),
+          const AuthException('Email rate limit exceeded'),
         );
 
         final result = await authService.sendPasswordResetEmail(

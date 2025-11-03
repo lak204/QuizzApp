@@ -92,7 +92,7 @@ void main() {
     group('loadUserStatistics', () {
       test('should load user statistics successfully', () async {
         // Arrange
-        final mockStatistics = const UserStatistics(
+        const mockStatistics = UserStatistics(
           totalQuizzesCreated: 5,
           totalQuizzesTaken: 10,
           averageScore: 85.5,
@@ -135,7 +135,7 @@ void main() {
           displayName: 'Test User',
           createdAt: DateTime.parse('2023-01-01T00:00:00.000Z'),
         );
-        final mockStatistics = const UserStatistics(
+        const mockStatistics = UserStatistics(
           totalQuizzesCreated: 5,
           totalQuizzesTaken: 10,
           averageScore: 85.5,
@@ -231,7 +231,7 @@ void main() {
     group('signOut', () {
       test('should sign out successfully', () async {
         // Arrange
-        final mockAuthResult = const AuthResult(success: true);
+        const mockAuthResult = AuthResult(success: true);
         when(mockAuthService.signOut())
             .thenAnswer((_) async => mockAuthResult);
 
@@ -288,7 +288,7 @@ void main() {
           displayName: 'Test User',
           createdAt: DateTime.parse('2023-01-01T00:00:00.000Z'),
         );
-        final mockStatistics = const UserStatistics(
+        const mockStatistics = UserStatistics(
           totalQuizzesCreated: 5,
           totalQuizzesTaken: 10,
           averageScore: 85.5,
